@@ -620,6 +620,9 @@ export default function App() {
     (id: string) => {
       const cur = latestStateRef.current;
       if (cur.cards.length <= 1) return;
+      const targetCard = cur.cards.find((c) => c.id === id);
+      if (!targetCard) return;
+      const cardLabel = targetCard.name.trim() || targetCard.cardNumber || '未命名卡片';
       const affectedDeckCount = cur.decks.filter((deck) =>
         deck.entries.some((entry) => entry.cardId === id),
       ).length;
@@ -643,7 +646,11 @@ export default function App() {
         };
       });
       if (affectedDeckCount > 0) {
-        showToast(`已删除卡片，并从 ${affectedDeckCount} 套卡组移除（可 Ctrl+Z 撤销）`);
+        showToast(
+          `已删除卡片「${cardLabel}」，并从 ${affectedDeckCount} 套卡组移除（可 Ctrl+Z 撤销）`,
+        );
+      } else {
+        showToast(`已删除卡片「${cardLabel}」（可 Ctrl+Z 撤销）`);
       }
     },
     [commitState, showToast],
@@ -1335,7 +1342,7 @@ export default function App() {
           cards: nextCards,
         };
       });
-      showToast(`已删除预设「${target.name}」`);
+      showToast(`已删除预设「${target.name}」（可 Ctrl+Z 撤销）`);
     },
     [commitState, showToast],
   );

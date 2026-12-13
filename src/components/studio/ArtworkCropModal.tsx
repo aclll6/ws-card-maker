@@ -85,29 +85,30 @@ export function ArtworkCropModal({
   const imgAspect =
     naturalSize.height > 0 ? naturalSize.width / naturalSize.height : 1;
 
-  // Enforce aspect ratio when user selects portrait/landscape lock
+  // Enforce exact aspect ratio within [0, 100] bounds when user selects portrait/landscape lock
   const applyAspectMode = (mode: AspectMode) => {
     setAspectMode(mode);
     if (mode === 'free') return;
 
     const desiredRatio = mode === 'portrait' ? 63 / 88 : 88 / 63;
-    // In % coordinates: (width% / height%) * imgAspect = desiredRatio
-    // => height% = width% * imgAspect / desiredRatio
-    let nextW = crop.width;
-    let nextH = (nextW * imgAspect) / desiredRatio;
-    if (nextH > 100 - crop.y) {
-      nextH = Math.min(90, 100 - crop.y);
-      nextW = (nextH * desiredRatio) / imgAspect;
-    }
-    if (nextW > 100 - crop.x) {
-      nextW = 100 - crop.x;
-      nextH = (nextW * imgAspect) / desiredRatio;
-    }
+    // In % coordinates: width% / height% = k = desiredRatio / imgAspect
+    const k = desiredRatio / imgAspect;
+    const minSize = 10;
+    const maxW = Math.min(100, 100 * k);
+    const minW = Math.min(maxW, Math.max(minSize, minSize * k));
+
+    const nextW = clamp(crop.width, minW, maxW);
+    const nextH = clamp(nextW / k, 0.1, 100);
+    const centerX = crop.x + crop.width / 2;
+    const centerY = crop.y + crop.height / 2;
+    const nextX = clamp(centerX - nextW / 2, 0, Math.max(0, 100 - nextW));
+    const nextY = clamp(centerY - nextH / 2, 0, Math.max(0, 100 - nextH));
+
     setCrop({
-      x: clamp(crop.x, 0, 100 - nextW),
-      y: clamp(crop.y, 0, 100 - nextH),
-      width: clamp(nextW, 10, 100),
-      height: clamp(nextH, 10, 100),
+      x: Math.round(nextX * 10) / 10,
+      y: Math.round(nextY * 10) / 10,
+      width: Math.round(nextW * 10) / 10,
+      height: Math.round(nextH * 10) / 10,
     });
   };
 
@@ -145,6 +146,73 @@ export function ArtworkCropModal({
       return;
     }
 
+    if (targetRatio) {
+      // Exact anchor-preserving aspect-locked resize in percentage coordinates (w / h = k)
+      const k = targetRatio / imgAspect;
+      const minW = Math.max(minSize, minSize * k);
+      const minH = minW / k;
+      const oRight = o.x + o.width;
+      const oBottom = o.y + o.height;
+      const oCenterX = o.x + o.width / 2;
+      const oCenterY = o.y + o.height / 2;
+
+      if (drag.mode === 'n' || drag.mode === 's') {
+        const rawH = drag.mode === 'n' ? o.height - dyPct : o.height + dyPct;
+        const availH = drag.mode === 'n' ? oBottom : 100 - o.y;
+        const maxH = Math.min(availH, 100 / k);
+        const h = clamp(rawH, Math.min(minH, maxH), maxH);
+        const w = clamp(h * k, 0.1, 100);
+        const left = clamp(oCenterX - w / 2, 0, Math.max(0, 100 - w));
+        const top = drag.mode === 'n' ? Math.max(0, oBottom - h) : o.y;
+        setCrop({
+          x: Math.round(left * 10) / 10,
+          y: Math.round(top * 10) / 10,
+          width: Math.round(w * 10) / 10,
+          height: Math.round(h * 10) / 10,
+        });
+        return;
+      }
+
+      if (drag.mode === 'w' || drag.mode === 'e') {
+        const rawW = drag.mode === 'w' ? o.width - dxPct : o.width + dxPct;
+        const availW = drag.mode === 'w' ? oRight : 100 - o.x;
+        const maxW = Math.min(availW, 100 * k);
+        const w = clamp(rawW, Math.min(minW, maxW), maxW);
+        const h = clamp(w / k, 0.1, 100);
+        const left = drag.mode === 'w' ? Math.max(0, oRight - w) : o.x;
+        const top = clamp(oCenterY - h / 2, 0, Math.max(0, 100 - h));
+        setCrop({
+          x: Math.round(left * 10) / 10,
+          y: Math.round(top * 10) / 10,
+          width: Math.round(w * 10) / 10,
+          height: Math.round(h * 10) / 10,
+        });
+        return;
+      }
+
+      // Corner handles (nw / ne / sw / se): fix opposite corner as exact anchor
+      const anchorX = drag.mode.includes('w') ? oRight : o.x;
+      const anchorY = drag.mode.includes('n') ? oBottom : o.y;
+      const availW = drag.mode.includes('w') ? anchorX : 100 - anchorX;
+      const availH = drag.mode.includes('n') ? anchorY : 100 - anchorY;
+      const maxW = Math.min(availW, availH * k);
+      const rawW = drag.mode.includes('w') ? o.width - dxPct : o.width + dxPct;
+      const rawH = drag.mode.includes('n') ? o.height - dyPct : o.height + dyPct;
+      const proposedW = Math.abs(dxPct) >= Math.abs(dyPct) * k ? rawW : rawH * k;
+      const w = clamp(proposedW, Math.min(minW, maxW), maxW);
+      const h = clamp(w / k, 0.1, availH);
+      const left = drag.mode.includes('w') ? Math.max(0, anchorX - w) : anchorX;
+      const top = drag.mode.includes('n') ? Math.max(0, anchorY - h) : anchorY;
+
+      setCrop({
+        x: Math.round(left * 10) / 10,
+        y: Math.round(top * 10) / 10,
+        width: Math.round(w * 10) / 10,
+        height: Math.round(h * 10) / 10,
+      });
+      return;
+    }
+
     let left = o.x;
     let top = o.y;
     let right = o.x + o.width;
@@ -163,30 +231,8 @@ export function ArtworkCropModal({
       bottom = clamp(o.y + o.height + dyPct, top + minSize, 100);
     }
 
-    let w = right - left;
-    let h = bottom - top;
-
-    if (targetRatio) {
-      if (drag.mode === 'n' || drag.mode === 's') {
-        w = (h * targetRatio) / imgAspect;
-        if (left + w > 100) {
-          w = 100 - left;
-          h = (w * imgAspect) / targetRatio;
-        }
-      } else {
-        h = (w * imgAspect) / targetRatio;
-        if (top + h > 100) {
-          h = 100 - top;
-          w = (h * targetRatio) / imgAspect;
-        }
-      }
-      if (drag.mode.includes('w')) {
-        left = clamp(right - w, 0, right - minSize);
-      }
-      if (drag.mode.includes('n')) {
-        top = clamp(bottom - h, 0, bottom - minSize);
-      }
-    }
+    const w = right - left;
+    const h = bottom - top;
 
     setCrop({
       x: Math.round(left * 10) / 10,

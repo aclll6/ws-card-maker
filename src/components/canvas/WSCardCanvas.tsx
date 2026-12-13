@@ -479,7 +479,35 @@ export const WSCardCanvas = memo(
 
     const isOfficialSp = card.foilMode === 'sp';
 
-    const [artNaturalSize, setArtNaturalSize] = useState({ width: 0, height: 0 });
+    const artImgRef = useRef<HTMLImageElement>(null);
+    const [artNaturalMeta, setArtNaturalMeta] = useState<{
+      url: string;
+      width: number;
+      height: number;
+    }>({ url: '', width: 0, height: 0 });
+
+    useLayoutEffect(() => {
+      const url = card.artwork.fileUrl;
+      const img = artImgRef.current;
+      if (!url || !img) return;
+      if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        setArtNaturalMeta((prev) =>
+          prev.url === url &&
+          prev.width === img.naturalWidth &&
+          prev.height === img.naturalHeight
+            ? prev
+            : { url, width: img.naturalWidth, height: img.naturalHeight },
+        );
+      }
+    }, [card.artwork.fileUrl]);
+
+    const artNaturalSize = useMemo(
+      () =>
+        artNaturalMeta.url === card.artwork.fileUrl
+          ? { width: artNaturalMeta.width, height: artNaturalMeta.height }
+          : { width: 0, height: 0 },
+      [artNaturalMeta, card.artwork.fileUrl],
+    );
 
     const assets = useMemo(
       () =>
@@ -906,17 +934,24 @@ export const WSCardCanvas = memo(
                 }}
               >
                 <img
+                  ref={artImgRef}
                   src={card.artwork.fileUrl}
                   alt={card.name || 'Card artwork'}
                   draggable={false}
                   onLoad={(e) => {
                     const el = e.currentTarget;
+                    const loadedUrl = card.artwork.fileUrl;
                     if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-                      setArtNaturalSize((prev) =>
+                      setArtNaturalMeta((prev) =>
+                        prev.url === loadedUrl &&
                         prev.width === el.naturalWidth &&
                         prev.height === el.naturalHeight
                           ? prev
-                          : { width: el.naturalWidth, height: el.naturalHeight },
+                          : {
+                              url: loadedUrl,
+                              width: el.naturalWidth,
+                              height: el.naturalHeight,
+                            },
                       );
                     }
                   }}
@@ -1495,7 +1530,7 @@ export const WSCardCanvas = memo(
                         : {
                             position: 'absolute',
                             left: 816,
-                            top: 538,
+                            top: showFlavor ? 468 : 538,
                             width: 156,
                             height: 78,
                             display: 'flex',

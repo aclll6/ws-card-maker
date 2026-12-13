@@ -9,6 +9,7 @@ electronLanguages:
 directories:
   output: release
 files:
+  - build/icon.png
   - dist/index.html
   - dist/assets/*.js
   - dist/assets/*.css
@@ -49,6 +50,7 @@ files:
   - package.json
   - "!node_modules/**/*"
 win:
+  icon: build/icon.ico
   target:
     - target: dir
       arch:

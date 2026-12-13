@@ -1639,7 +1639,6 @@ export async function exportDeckZip(
     rarity: card.rarity,
     name: card.name,
     cardType: card.cardType,
-    count: Math.max(1, Math.min(4, card.deckCount ?? 1)),
   }));
 
   const { host, root } = createOffscreenHost();
@@ -1647,7 +1646,6 @@ export async function exportDeckZip(
     for (let i = 0; i < cards.length; i++) {
       if (signal?.aborted) throw new ExportAbortedError();
       const card = cards[i];
-      const count = Math.max(1, Math.min(4, card.deckCount ?? 1));
       onProgress?.(i + 1, cards.length, card.name || card.cardNumber || `卡片 ${i + 1}`);
       const { element, width, height } = await mountCardOnHost(host, root, card);
       if (signal?.aborted) throw new ExportAbortedError();
@@ -1664,7 +1662,7 @@ export async function exportDeckZip(
       const namePart = sanitizeFilename(
         [card.cardNumber, card.rarity, card.name || 'card'].filter(Boolean).join('_'),
       );
-      zip.file(`${prefix}_${namePart}_x${count}.png`, blob);
+      zip.file(`${prefix}_${namePart}.png`, blob);
     }
   } finally {
     root.unmount();
@@ -1672,11 +1670,11 @@ export async function exportDeckZip(
   }
 
   if (signal?.aborted) throw new ExportAbortedError();
-  zip.file('deck-manifest.json', JSON.stringify(manifest, null, 2));
+  zip.file('cards-manifest.json', JSON.stringify(manifest, null, 2));
 
   const zipBlob = await zip.generateAsync({ type: 'blob' });
   if (signal?.aborted) throw new ExportAbortedError();
-  return saveBlobFile(zipBlob, `ws-deck-${cards.length}cards.zip`, {
+  return saveBlobFile(zipBlob, `ws-cards-${cards.length}.zip`, {
     filters: [{ name: 'ZIP 压缩包', extensions: ['zip'] }],
     defaultDir: saveOptions?.defaultDir,
     directSave: saveOptions?.directSave,

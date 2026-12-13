@@ -16,7 +16,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { memo, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import {
   SP_COPYRIGHT_WIDTH_DEFAULT,
   SP_COPYRIGHT_WIDTH_MAX,
@@ -95,6 +95,24 @@ export const StudioSidebar = memo(function StudioSidebar({
   const [newSide, setNewSide] = useState<CardSide>('weiss');
   const [newCopyright, setNewCopyright] = useState('');
   const [presetTraitDraft, setPresetTraitDraft] = useState('');
+  const [confirmDeleteCardId, setConfirmDeleteCardId] = useState<string | null>(null);
+  const [confirmDeletePresetId, setConfirmDeletePresetId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeleteCardId) return;
+    const timer = window.setTimeout(() => setConfirmDeleteCardId(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [confirmDeleteCardId]);
+
+  useEffect(() => {
+    if (!confirmDeletePresetId) return;
+    const timer = window.setTimeout(() => setConfirmDeletePresetId(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [confirmDeletePresetId]);
+
+  useEffect(() => {
+    setConfirmDeletePresetId(null);
+  }, [activePresetId]);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
@@ -483,12 +501,35 @@ export const StudioSidebar = memo(function StudioSidebar({
                                         {cards.length > 1 && (
                                           <button
                                             type="button"
-                                            title="删除卡片"
-                                            aria-label={`删除 ${item.name || '卡片'}`}
-                                            onClick={() => onDeleteCard(item.id)}
-                                            className="p-0.5 rounded-[4px] text-[var(--sp-text-muted)] hover:text-[var(--sp-danger)] hover:bg-[var(--sp-danger-soft)] cursor-pointer"
+                                            title={
+                                              confirmDeleteCardId === item.id
+                                                ? '再次点击确认删除卡片'
+                                                : '删除卡片'
+                                            }
+                                            aria-label={
+                                              confirmDeleteCardId === item.id
+                                                ? `再次点击确认删除 ${item.name || '卡片'}`
+                                                : `删除 ${item.name || '卡片'}`
+                                            }
+                                            onClick={() => {
+                                              if (confirmDeleteCardId === item.id) {
+                                                setConfirmDeleteCardId(null);
+                                                onDeleteCard(item.id);
+                                              } else {
+                                                setConfirmDeleteCardId(item.id);
+                                              }
+                                            }}
+                                            className={`rounded-[4px] cursor-pointer transition-colors ${
+                                              confirmDeleteCardId === item.id
+                                                ? 'px-1 py-0.5 bg-[var(--sp-danger)] text-white text-[10px] font-semibold'
+                                                : 'p-0.5 text-[var(--sp-text-muted)] hover:text-[var(--sp-danger)] hover:bg-[var(--sp-danger-soft)]'
+                                            }`}
                                           >
-                                            <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                            {confirmDeleteCardId === item.id ? (
+                                              '确认'
+                                            ) : (
+                                              <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                            )}
                                           </button>
                                         )}
                                       </div>
@@ -581,12 +622,35 @@ export const StudioSidebar = memo(function StudioSidebar({
                                 {cards.length > 1 && (
                                   <button
                                     type="button"
-                                    title="删除卡片"
-                                    aria-label={`删除 ${item.name || '卡片'}`}
-                                    onClick={() => onDeleteCard(item.id)}
-                                    className="p-0.5 rounded-[4px] text-[var(--sp-text-muted)] hover:text-[var(--sp-danger)] hover:bg-[var(--sp-danger-soft)] cursor-pointer"
+                                    title={
+                                      confirmDeleteCardId === item.id
+                                        ? '再次点击确认删除卡片'
+                                        : '删除卡片'
+                                    }
+                                    aria-label={
+                                      confirmDeleteCardId === item.id
+                                        ? `再次点击确认删除 ${item.name || '卡片'}`
+                                        : `删除 ${item.name || '卡片'}`
+                                    }
+                                    onClick={() => {
+                                      if (confirmDeleteCardId === item.id) {
+                                        setConfirmDeleteCardId(null);
+                                        onDeleteCard(item.id);
+                                      } else {
+                                        setConfirmDeleteCardId(item.id);
+                                      }
+                                    }}
+                                    className={`rounded-[4px] cursor-pointer transition-colors ${
+                                      confirmDeleteCardId === item.id
+                                        ? 'px-1 py-0.5 bg-[var(--sp-danger)] text-white text-[10px] font-semibold'
+                                        : 'p-0.5 text-[var(--sp-text-muted)] hover:text-[var(--sp-danger)] hover:bg-[var(--sp-danger-soft)]'
+                                    }`}
                                   >
-                                    <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                    {confirmDeleteCardId === item.id ? (
+                                      '确认'
+                                    ) : (
+                                      <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                    )}
                                   </button>
                                 )}
                               </div>
@@ -1089,11 +1153,26 @@ export const StudioSidebar = memo(function StudioSidebar({
               <div className="pt-2 border-t border-[var(--sp-border)] flex justify-end">
                 <button
                   type="button"
-                  onClick={() => onDeletePreset(activePreset.id)}
-                  className="text-[11px] font-medium text-[var(--sp-danger)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  onClick={() => {
+                    if (confirmDeletePresetId === activePreset.id) {
+                      setConfirmDeletePresetId(null);
+                      onDeletePreset(activePreset.id);
+                    } else {
+                      setConfirmDeletePresetId(activePreset.id);
+                    }
+                  }}
+                  className={`text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer rounded-[6px] transition-colors ${
+                    confirmDeletePresetId === activePreset.id
+                      ? 'px-2 py-1 bg-[var(--sp-danger)] text-white'
+                      : 'text-[var(--sp-danger)] hover:underline'
+                  }`}
                 >
                   <Trash2 className="w-3 h-3" aria-hidden="true" />
-                  <span>删除此系列预设</span>
+                  <span>
+                    {confirmDeletePresetId === activePreset.id
+                      ? `再次点击确认删除「${activePreset.name}」`
+                      : '删除此系列预设'}
+                  </span>
                 </button>
               </div>
             </div>

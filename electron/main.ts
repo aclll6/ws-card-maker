@@ -46,6 +46,20 @@ function resolveDistDir(): string {
   return path.join(app.getAppPath(), 'dist');
 }
 
+function readSavedTheme(projectsDir: string): 'light' | 'dark' {
+  for (const name of ['studio-state.json', 'studio-state.json.bak']) {
+    try {
+      const raw = fs.readFileSync(path.join(projectsDir, name), 'utf8');
+      const parsed = JSON.parse(raw) as { theme?: unknown } | null;
+      if (parsed && parsed.theme === 'dark') return 'dark';
+      if (parsed && parsed.theme === 'light') return 'light';
+    } catch {
+      // Ignore missing or unreadable state files on first boot
+    }
+  }
+  return 'light';
+}
+
 function resolveWindowIcon(): string | undefined {
   const candidates = [
     path.join(app.getAppPath(), 'build', 'icon.png'),
@@ -182,7 +196,10 @@ function registerIpcHandlers(projectsDir: string): void {
   });
 }
 
-async function createMainWindow(startUrl: string): Promise<void> {
+async function createMainWindow(
+  startUrl: string,
+  initialTheme: 'light' | 'dark',
+): Promise<void> {
   const preloadPath = path.join(__dirname, 'preload.cjs');
   const iconPath = resolveWindowIcon();
 
@@ -194,7 +211,7 @@ async function createMainWindow(startUrl: string): Promise<void> {
     show: false,
     title: 'WS Card Maker',
     icon: iconPath,
-    backgroundColor: '#ebebf0',
+    backgroundColor: initialTheme === 'dark' ? '#141416' : '#ebebf0',
     titleBarStyle: 'hidden',
     autoHideMenuBar: true,
     webPreferences: {
@@ -272,9 +289,10 @@ if (!gotSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
-    nativeTheme.themeSource = 'light';
 
     const projectsDir = resolveProjectsDir();
+    const initialTheme = readSavedTheme(projectsDir);
+    nativeTheme.themeSource = initialTheme;
     const distDir = resolveDistDir();
     const devServerUrl = process.env.VITE_DEV_SERVER_URL?.trim();
 
@@ -289,7 +307,7 @@ if (!gotSingleInstanceLock) {
     const { url: localServerUrl } = await studioServer.start();
     registerIpcHandlers(projectsDir);
 
-    await createMainWindow(devServerUrl || localServerUrl);
+    await createMainWindow(devServerUrl || localServerUrl, initialTheme);
   }).catch((err) => {
     console.error('[WS Desktop] Fatal startup error:', err);
     dialog.showErrorBox(

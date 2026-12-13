@@ -343,6 +343,23 @@ export function createStudioServer(options: StudioServerOptions = {}): StudioSer
   app.put('/api/state', handleSaveState);
   app.post('/api/state', handleSaveState);
 
+  app.post('/api/state/reset', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      let backedUp: string | null = null;
+      if (fs.existsSync(stateFile)) {
+        const archiveName = `studio-state.recovery-${Date.now()}.json`;
+        const archivePath = path.join(projectsDir, archiveName);
+        await fsp.copyFile(stateFile, archivePath).catch(() => {});
+        backedUp = archiveName;
+      }
+      await fsp.unlink(stateFile).catch(() => {});
+      await fsp.unlink(stateBackupFile).catch(() => {});
+      res.json({ ok: true, backedUp });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.post('/api/upload', upload.single('file'), (req: Request, res: Response) => {
     if (!req.file) {
       res.status(400).json({ error: 'No file uploaded' });

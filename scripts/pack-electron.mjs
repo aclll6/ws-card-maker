@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,3 +44,16 @@ const builderBin = path.join(
 );
 
 await run(builderBin, ['--win', '--dir']);
+
+const rceditBin = path.join(
+  rootDir,
+  'node_modules',
+  'electron-winstaller',
+  'vendor',
+  'rcedit.exe',
+);
+const targetExe = path.join(rootDir, 'release', 'win-unpacked', 'WS Card Maker.exe');
+const iconIco = path.join(rootDir, 'build', 'icon.ico');
+if (isWin && fs.existsSync(rceditBin) && fs.existsSync(targetExe) && fs.existsSync(iconIco)) {
+  await run(rceditBin, [targetExe, '--set-icon', iconIco]);
+}

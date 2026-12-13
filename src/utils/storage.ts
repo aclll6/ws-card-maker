@@ -202,6 +202,30 @@ function sanitizeCard(raw: unknown, index: number): WSCardData {
     signature: sanitizeSignature(r.signature),
     artwork: sanitizeArtwork(r.artwork),
     logoUrl: typeof r.logoUrl === 'string' && r.logoUrl ? r.logoUrl : undefined,
+    logoOffsetX:
+      r.logoOffsetX !== undefined
+        ? Math.max(-240, Math.min(240, finiteOr(r.logoOffsetX, 0)))
+        : undefined,
+    logoOffsetY:
+      r.logoOffsetY !== undefined
+        ? Math.max(-240, Math.min(240, finiteOr(r.logoOffsetY, 0)))
+        : undefined,
+    logoScale:
+      r.logoScale !== undefined
+        ? Math.max(0.25, Math.min(3, finiteOr(r.logoScale, 1)))
+        : undefined,
+    cardNumberOffsetX:
+      r.cardNumberOffsetX !== undefined
+        ? Math.max(-240, Math.min(240, finiteOr(r.cardNumberOffsetX, 0)))
+        : undefined,
+    cardNumberOffsetY:
+      r.cardNumberOffsetY !== undefined
+        ? Math.max(-240, Math.min(240, finiteOr(r.cardNumberOffsetY, 0)))
+        : undefined,
+    cardNumberScale:
+      r.cardNumberScale !== undefined
+        ? Math.max(0.5, Math.min(2.5, finiteOr(r.cardNumberScale, 1)))
+        : undefined,
     cxLogoPosition:
       r.cxLogoPosition === 'left' || r.cxLogoPosition === 'top-right'
         ? r.cxLogoPosition
@@ -313,9 +337,17 @@ export function sanitizeStudioState(state: Partial<StudioState>): StudioState {
   });
 
   const rawPresets = Array.isArray(state.presets) ? state.presets : [];
+  const seenPresetIds = new Set<string>();
   const presets = rawPresets
     .map((p, idx) => sanitizePreset(p, idx))
-    .filter((p): p is WSSetPreset => p !== null);
+    .filter((p): p is WSSetPreset => p !== null)
+    .map((preset, idx) => {
+      if (seenPresetIds.has(preset.id)) {
+        preset = { ...preset, id: generateId(`preset-${idx + 1}`) };
+      }
+      seenPresetIds.add(preset.id);
+      return preset;
+    });
 
   const rawDecks = Array.isArray(state.decks) ? state.decks : [];
   const seenDeckIds = new Set<string>();

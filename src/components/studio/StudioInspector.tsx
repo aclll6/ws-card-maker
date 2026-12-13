@@ -910,6 +910,7 @@ export const StudioInspector = memo(function StudioInspector({
                     onClick={() =>
                       onChange({
                         hasCounter: !activeCounter,
+                        hasAlarm: activeAlarm,
                         backupIcon: 'none',
                       })
                     }
@@ -927,6 +928,7 @@ export const StudioInspector = memo(function StudioInspector({
                     aria-pressed={activeAlarm}
                     onClick={() =>
                       onChange({
+                        hasCounter: activeCounter,
                         hasAlarm: !activeAlarm,
                         backupIcon: 'none',
                       })

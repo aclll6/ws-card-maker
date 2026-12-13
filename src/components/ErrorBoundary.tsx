@@ -45,11 +45,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
   };
 
-  private handleResetAndReload = () => {
+  private handleResetAndReload = async () => {
     try {
       localStorage.removeItem(LOCAL_STORAGE_KEY);
     } catch {
       // Ignore
+    }
+    try {
+      await fetch('/api/state/reset', { method: 'POST' });
+    } catch {
+      // Offline / pure web mode fallback
     }
     window.location.reload();
   };
@@ -94,10 +99,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </button>
             <button
               type="button"
-              onClick={this.handleResetAndReload}
+              onClick={() => void this.handleResetAndReload()}
               className="sp-btn h-[32px] px-3.5 text-[12px] text-[var(--sp-danger)]"
             >
-              清空本地缓存并恢复默认
+              备份并重置默认状态
             </button>
           </div>
         </div>
