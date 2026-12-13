@@ -9,6 +9,7 @@ electronLanguages:
 directories:
   output: release
 files:
+  - build/icon.ico
   - build/icon.png
   - dist/index.html
   - dist/assets/*.js

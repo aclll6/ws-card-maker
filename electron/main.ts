@@ -62,6 +62,9 @@ function readSavedTheme(projectsDir: string): 'light' | 'dark' {
 
 function resolveWindowIcon(): string | undefined {
   const candidates = [
+    ...(process.platform === 'win32'
+      ? [path.join(app.getAppPath(), 'build', 'icon.ico')]
+      : []),
     path.join(app.getAppPath(), 'build', 'icon.png'),
     path.join(app.getAppPath(), 'dist', 'assets', 'official-icons', 'soul_hex.png'),
     path.join(app.getAppPath(), 'public', 'assets', 'official-icons', 'soul_hex.png'),
