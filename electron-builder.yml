@@ -1,0 +1,57 @@
+appId: com.wscardmaker.studio
+productName: WS Card Maker
+copyright: Copyright © 2026 WS Card Maker
+asar: false
+electronLanguages:
+  - zh-CN
+  - en-US
+  - ja
+directories:
+  output: release
+files:
+  - dist/index.html
+  - dist/assets/*.js
+  - dist/assets/*.css
+  - dist/assets/wasm/harfbuzz-subset.wasm
+  - dist/assets/fonts/TensenMORoundedSCGb6-R.otf
+  - dist/assets/fonts/TensenMORoundedSCGb6-M.otf
+  - dist/assets/fonts/NotoSerifCJKsc-Bold.otf
+  - dist/assets/fonts/NotoSansSC-Circled.ttf
+  - dist/assets/official-icons/**/*
+  - dist/assets/mse/fonts/warnockpro-semibold.otf
+  - dist/assets/mse/fonts/opensans-semibold.ttf
+  - dist/assets/mse/fonts/opensans-bold.ttf
+  - dist/assets/mse/fonts/opensans-extrabold.ttf
+  - dist/assets/mse/style/bars/yellowbar.png
+  - dist/assets/mse/style/bars/greenbar.png
+  - dist/assets/mse/style/bars/redbar.png
+  - dist/assets/mse/style/bars/bluebar.png
+  - dist/assets/mse/style_repair/backup/**/*
+  - dist/assets/mse/style_repair/character/weiss/*0s3t.png
+  - dist/assets/mse/style_repair/character/schwarz/*0s3t.png
+  - dist/assets/mse/style_repair/event/weiss/**/*
+  - dist/assets/mse/style_repair/event/schwarz/**/*
+  - dist/assets/mse/style_repair/climax/weiss/**/*
+  - dist/assets/mse/style_repair/climax/schwarz/**/*
+  - dist/assets/mse/style_repair/cost/**/*
+  - dist/assets/mse/style_repair/level/**/*
+  - dist/assets/mse/style_repair/foil/v2/climax/**/*
+  - dist/assets/mse/style_repair/foil/v2/copyright/weiss.png
+  - dist/assets/mse/style_repair/foil/v2/copyright/black.png
+  - dist/assets/mse/style_repair/foil/v2-cutout/**/*
+  - dist/assets/mse/style_repair/triggers/**/*
+  - "!dist/assets/mse/style_repair/triggers/anchor.png"
+  - "!dist/assets/mse/style_repair/triggers/bank.png"
+  - "!dist/assets/mse/style_repair/triggers/magnify.png"
+  - "!dist/assets/mse/style_repair/triggers/ticket.png"
+  - "!dist/assets/mse/style_repair/triggers/wheel.png"
+  - dist-electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+win:
+  target:
+    - target: dir
+      arch:
+        - x64
+  artifactName: "${productName}-${version}-win-${arch}.${ext}"
+  signAndEditExecutable: false

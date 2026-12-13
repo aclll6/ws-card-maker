@@ -1,0 +1,79 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+dist-electron/
+release/
+*.tsbuildinfo
+
+# Local project data / temporary directories
+projects/
+.tmp/
+tmp/
+*.local
+
+# Reference assets, offline art-pipeline scripts & Python cache (kept locally, never pushed)
+官方卡图/
+start-ws-maker.bat
+docs/mse-style-ref.txt
+scripts/export-atomic-assets.py
+scripts/extract-official-icons.py
+scripts/fetch-mse-assets.mjs
+scripts/fetch-sc-fonts.mjs
+scripts/fix-mse-assets.py
+scripts/generate-sp-frames.mjs
+scripts/import-official-wso-assets.py
+scripts/reassemble-atomic-assets.py
+scripts/remove-bg.py
+scripts/upscale-realesrgan-rgba.py
+scripts/一键去背景.bat
+scripts/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Unused offline art-generation / legacy MSE assets (kept locally on disk, ignored in Git)
+public/assets/mse/atomic_repaired/
+public/assets/mse/atomic_src/
+public/assets/mse/_atomic_selftest/
+public/assets/mse/symbols/
+public/assets/mse/symbols-sp/
+public/assets/mse/asset-manifest.json
+public/assets/mse/style/*
+!public/assets/mse/style/bars/
+public/assets/mse/style/bars/*
+!public/assets/mse/style/bars/yellowbar.png
+!public/assets/mse/style/bars/greenbar.png
+!public/assets/mse/style/bars/redbar.png
+!public/assets/mse/style/bars/bluebar.png
+public/assets/mse/fonts/*
+!public/assets/mse/fonts/warnockpro-semibold.otf
+!public/assets/mse/fonts/opensans-semibold.ttf
+!public/assets/mse/fonts/opensans-bold.ttf
+!public/assets/mse/fonts/opensans-extrabold.ttf
+public/assets/fonts/GlowSansSC-Normal-*.otf
+public/assets/fonts/UDReiminSCGb6-Regular.otf
+public/assets/mse/style_repair/souls/
+public/assets/mse/style_repair/character/both/
+public/assets/mse/style_repair/event/both/
+public/assets/mse/style_repair/climax/both/
+public/assets/mse/style_repair/foil/v2/copyright/both.png
+public/assets/mse/style_repair/character/*/*.png
+!public/assets/mse/style_repair/character/*/*0s3t.png
+public/assets/mse/style_repair/triggers/anchor.png
+public/assets/mse/style_repair/triggers/bank.png
+public/assets/mse/style_repair/triggers/magnify.png
+public/assets/mse/style_repair/triggers/ticket.png
+public/assets/mse/style_repair/triggers/wheel.png
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

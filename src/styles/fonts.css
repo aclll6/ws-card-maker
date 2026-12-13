@@ -1,0 +1,86 @@
+/* 官方力量值：高对比粗衬线体 */
+@font-face {
+  font-family: 'WS-WarnockPro';
+  src: url('/assets/mse/fonts/warnockpro-semibold.otf') format('opentype');
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方编号、版权与费用圆圈数字 */
+@font-face {
+  font-family: 'WS-OpenSans';
+  src: url('/assets/mse/fonts/opensans-semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'WS-OpenSans';
+  src: url('/assets/mse/fonts/opensans-bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'WS-OpenSans';
+  src: url('/assets/mse/fonts/opensans-extrabold.ttf') format('truetype');
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方简中效果正文 + 特征胶囊：天恩 MO 圆体 SC Gb6 Regular (常规) */
+@font-face {
+  font-family: 'WS-TensenMO';
+  src: url('/assets/fonts/TensenMORoundedSCGb6-R.otf') format('opentype');
+  font-weight: 100 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方简中加粗关键字（经验/集中/共鸣/助太刀/闹铃/红技能）：天恩 MO 圆体 SC Gb6 Medium (粗一号) */
+@font-face {
+  font-family: 'WS-TensenMO';
+  src: url('/assets/fonts/TensenMORoundedSCGb6-M.otf') format('opentype');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 费用带圈数字（⓪~⑳）：Noto Sans SC Medium 精简子集（8.7 KB，完全离线） */
+@font-face {
+  font-family: 'WS-NotoCircled';
+  src: url('/assets/fonts/NotoSansSC-Circled.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 本地化简中卡名与台词衬线兜底字体（完全离线，无外部 Google Fonts 依赖） */
+@font-face {
+  font-family: 'WS-SerifSC';
+  src: url('/assets/fonts/NotoSerifCJKsc-Bold.otf') format('opentype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* 官方简中效果正文 + 特征胶囊：天恩 MO 圆体 SC Gb6 */
+  --ws-font-cn: 'WS-TensenMO', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 费用带圈数字（⓪~⑳）：Noto Sans SC Medium */
+  --ws-font-cost: 'WS-NotoCircled', 'Noto Sans SC', 'Noto Sans JP', var(--ws-font-cn);
+  /* 官方力量值：高对比粗衬线体 */
+  --ws-font-power: 'WS-WarnockPro', 'WS-SerifSC', Georgia, serif;
+  /* 官方编号、罕贵度与版权：圆润无棱角的圆体（天恩 MO 圆体 SC Gb6 优先） */
+  --ws-font-serial: 'WS-TensenMO', 'WS-OpenSans', sans-serif;
+  /* 官方简中卡名：森泽 UD黎ミン 簡体字 优先，本地回退 WS-SerifSC（思源宋体 Bold） */
+  --ws-font-name: 'MO UDReimin SC Gb4', 'A-OTF UDReimin SC', 'UDReiminSC', 'UD黎ミン 簡体字', 'WS-SerifSC', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', serif;
+  /* 官方简中台词栏：与卡名同源 */
+  --ws-font-flavor: 'MO UDReimin SC Gb4', 'A-OTF UDReimin SC', 'UDReiminSC', 'UD黎ミン 簡体字', 'WS-SerifSC', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', serif;
+  /* 官方简中特征胶囊：与效果文本完全同源（天恩 MO 圆体 SC Gb6） */
+  --ws-font-trait: 'WS-TensenMO', var(--ws-font-cn);
+}
