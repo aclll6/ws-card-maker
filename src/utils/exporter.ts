@@ -9,7 +9,8 @@ import {
   PORTRAIT_WIDTH,
   WSCardCanvas,
 } from '../components/canvas/WSCardCanvas';
-import type { CardColor, TriggerType, WSCardData, WSDeck } from '../types/card';
+import { translate, type TranslationKey } from '../i18n/core';
+import type { CardColor, TriggerType, UILanguage, WSCardData, WSDeck } from '../types/card';
 import { drawArtworkToCanvas } from './artworkGeometry';
 import {
   sortDeckEntries,
@@ -34,6 +35,7 @@ interface FontSpec {
   url: string;
   format: 'opentype' | 'truetype';
   weight: string;
+  style?: 'normal' | 'italic';
   subsettable: boolean;
 }
 
@@ -102,10 +104,86 @@ const CARD_FONT_SPECS: Record<string, FontSpec> = {
     weight: '800 900',
     subsettable: false,
   },
+  folkJp: {
+    key: 'folkJp',
+    family: 'WS-FolkJP',
+    url: '/assets/fonts/AP-OTF-FolkProN-Medium.otf',
+    format: 'opentype',
+    weight: '400 900',
+    subsettable: true,
+  },
+  shinMGoJpLight: {
+    key: 'shinMGoJpLight',
+    family: 'WS-ShinMGoJP',
+    url: '/assets/fonts/A-OTF-ShinMGoPr6N-Light.otf',
+    format: 'opentype',
+    weight: '100 499',
+    subsettable: true,
+  },
+  shinMGoJpRegular: {
+    key: 'shinMGoJpRegular',
+    family: 'WS-ShinMGoJP',
+    url: '/assets/fonts/A-OTF-ShinMGoPr6N-Regular.otf',
+    format: 'opentype',
+    weight: '500 699',
+    subsettable: true,
+  },
+  shinMGoJpMedium: {
+    key: 'shinMGoJpMedium',
+    family: 'WS-ShinMGoJP',
+    url: '/assets/fonts/A-OTF-ShinMGoPr6N-Medium.otf',
+    format: 'opentype',
+    weight: '700 900',
+    subsettable: true,
+  },
+  agfaRotisEn: {
+    key: 'agfaRotisEn',
+    family: 'WS-AgfaRotis',
+    url: '/assets/mse/fonts/agfa%20rotis%20semi%20serif.ttf',
+    format: 'truetype',
+    weight: '400 900',
+    subsettable: false,
+  },
+  vagabondEnReg: {
+    key: 'vagabondEnReg',
+    family: 'WS-Vagabond',
+    url: '/assets/mse/fonts/vagabond-regular.ttf',
+    format: 'truetype',
+    weight: '100 600',
+    subsettable: false,
+  },
+  vagabondEnBold: {
+    key: 'vagabondEnBold',
+    family: 'WS-Vagabond',
+    url: '/assets/mse/fonts/vagabond-bold.ttf',
+    format: 'truetype',
+    weight: '700 900',
+    subsettable: false,
+  },
+  vagabondEnItalic: {
+    key: 'vagabondEnItalic',
+    family: 'WS-VagabondItalic',
+    url: '/assets/mse/fonts/vagabondcondenseditalic.ttf',
+    format: 'truetype',
+    weight: '100 900',
+    style: 'italic',
+    subsettable: false,
+  },
+  souvenirEn: {
+    key: 'souvenirEn',
+    family: 'WS-SouvenirEN',
+    url: '/assets/mse/fonts/souvenir%20lt.ttf',
+    format: 'truetype',
+    weight: '100 900',
+    subsettable: false,
+  },
 };
 
 const TENSEN_FALLBACK_CHARS =
   '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz/-+-×*/%.,:;!?()[]《》「」【】[] ·，。！？：；（）「」《》【】永自起横倒竖置高潮联动回放游戏回合闹铃警铃经验集中共鸣记忆继承应援再演羁绊大活跃加速切换助太刀变化连携链接移换援护⓪①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳© ';
+
+const JP_FALLBACK_CHARS =
+  '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz/-＋＋×*/%.,:;!?()[]《》「」『』【】・、。！？：；（）アラーム助太刀レベル経験集中共鳴記憶継承応援アンコール絆大活躍シフトチェンジ援護レゾナンスリンク⓪①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳© ';
 
 const MAX_SUBSET_CSS_CACHE = 36;
 const MAX_ASSET_DATA_URL_CACHE = 48;
@@ -117,7 +195,7 @@ const assetDataUrlCache = new Map<string, Promise<string>>();
 
 export class ExportAbortedError extends Error {
   constructor() {
-    super('导出已取消');
+    super('Export aborted');
     this.name = 'ExportAbortedError';
   }
 }
@@ -182,7 +260,8 @@ function getFontMime(format: FontSpec['format']): string {
 
 function formatFontFaceRule(spec: FontSpec, bytes: Uint8Array): string {
   const b64 = uint8ToBase64(bytes);
-  return `@font-face{font-family:'${spec.family}';src:url('data:${getFontMime(spec.format)};base64,${b64}') format('${spec.format}');font-weight:${spec.weight};font-style:normal;font-display:swap;}`;
+  const style = spec.style ?? 'normal';
+  return `@font-face{font-family:'${spec.family}';src:url('data:${getFontMime(spec.format)};base64,${b64}') format('${spec.format}');font-weight:${spec.weight};font-style:${style};font-display:swap;}`;
 }
 
 function fetchFontBytes(spec: FontSpec): Promise<Uint8Array> {
@@ -356,23 +435,68 @@ async function buildFontEmbedCssForCard(card: WSCardData): Promise<string> {
     tasks.push(getFullFontCssRule(CARD_FONT_SPECS.notoCircled));
   }
 
+  const cardLang = card.language ?? 'zh';
   const serialAndCopyright = `${card.cardNumber ?? ''}${card.rarity ?? ''}${card.copyright ?? ''}${card.illustrator ? `illust.${card.illustrator}` : ''}`;
-  const hasTensenText =
-    card.effectText.trim().length > 0 ||
-    card.traits.some((t) => t.trim().length > 0) ||
-    serialAndCopyright.trim().length > 0;
-  if (hasTensenText) {
-    const tensenText = `${card.effectText}${card.traits.join('')}${serialAndCopyright}${TENSEN_FALLBACK_CHARS}`;
-    tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.tensenMo, tensenText));
-    tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.tensenMoBold, tensenText));
-  }
 
-  const hasSerifText =
-    card.name.trim().length > 0 ||
-    Boolean(card.showFlavorText && card.flavorText?.trim());
-  if (hasSerifText) {
-    const serifText = `${card.name}${card.showFlavorText ? (card.flavorText ?? '') : ''} `;
-    tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.serifSc, serifText));
+  if (cardLang === 'ja') {
+    const jpEffectAndFlavor = `${card.effectText}${card.showFlavorText ? (card.flavorText ?? '') : ''}${JP_FALLBACK_CHARS}`;
+    if (
+      card.effectText.trim().length > 0 ||
+      Boolean(card.showFlavorText && card.flavorText?.trim())
+    ) {
+      tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.shinMGoJpLight, jpEffectAndFlavor));
+    }
+    if (card.effectText.trim().length > 0 || serialAndCopyright.trim().length > 0) {
+      tasks.push(
+        getSubsettedFontCss(
+          CARD_FONT_SPECS.shinMGoJpMedium,
+          `${jpEffectAndFlavor}${serialAndCopyright}`,
+        ),
+      );
+    }
+    const jpTraitAndSerial = `${card.traits.join('')}${serialAndCopyright}${JP_FALLBACK_CHARS}`;
+    if (
+      card.traits.some((t) => t.trim().length > 0) ||
+      serialAndCopyright.trim().length > 0
+    ) {
+      tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.shinMGoJpRegular, jpTraitAndSerial));
+    }
+    if (card.name.trim().length > 0) {
+      tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.folkJp, `${card.name} `));
+    }
+  } else if (cardLang === 'en') {
+    if (card.name.trim().length > 0) {
+      tasks.push(getFullFontCssRule(CARD_FONT_SPECS.agfaRotisEn));
+    }
+    if (
+      card.effectText.trim().length > 0 ||
+      card.traits.some((t) => t.trim().length > 0)
+    ) {
+      tasks.push(getFullFontCssRule(CARD_FONT_SPECS.vagabondEnReg));
+      tasks.push(getFullFontCssRule(CARD_FONT_SPECS.vagabondEnBold));
+      tasks.push(getFullFontCssRule(CARD_FONT_SPECS.vagabondEnItalic));
+    }
+    if (card.showFlavorText && card.flavorText?.trim()) {
+      tasks.push(getFullFontCssRule(CARD_FONT_SPECS.souvenirEn));
+    }
+  } else {
+    const hasTensenText =
+      card.effectText.trim().length > 0 ||
+      card.traits.some((t) => t.trim().length > 0) ||
+      serialAndCopyright.trim().length > 0;
+    if (hasTensenText) {
+      const tensenText = `${card.effectText}${card.traits.join('')}${serialAndCopyright}${TENSEN_FALLBACK_CHARS}`;
+      tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.tensenMo, tensenText));
+      tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.tensenMoBold, tensenText));
+    }
+
+    const hasSerifText =
+      card.name.trim().length > 0 ||
+      Boolean(card.showFlavorText && card.flavorText?.trim());
+    if (hasSerifText) {
+      const serifText = `${card.name}${card.showFlavorText ? (card.flavorText ?? '') : ''} `;
+      tasks.push(getSubsettedFontCss(CARD_FONT_SPECS.serifSc, serifText));
+    }
   }
 
   const rules = await Promise.all(tasks);
@@ -654,10 +778,6 @@ async function mountCardOnHost(
   host.style.width = `${width}px`;
   host.style.height = `${height}px`;
 
-  if ('fonts' in document) {
-    await document.fonts.ready.catch(() => {});
-  }
-
   let cardElement: HTMLDivElement | null = null;
   root.render(
     createElement(WSCardCanvas, {
@@ -670,9 +790,15 @@ async function mountCardOnHost(
     }),
   );
 
-  // Yield two animation frames so React commit & useLayoutEffect auto-fit settle with loaded fonts
+  // Yield a frame so newly mounted JP/EN @font-face rules start loading, then wait for fonts + auto-fit layout convergence
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  if ('fonts' in document) {
+    await document.fonts.ready.catch(() => {});
+  }
   await new Promise<void>((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    ),
   );
 
   const element = cardElement ?? (host.firstElementChild as HTMLDivElement | null);
@@ -700,8 +826,9 @@ export async function renderCardToBlob(
 export async function exportSingleCardPng(
   card: WSCardData,
   pixelRatio: ExportScale = 2,
-  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number },
+  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number; lang?: UILanguage },
 ): Promise<SaveFileOutcome> {
+  const lang: UILanguage = saveOptions?.lang ?? 'zh';
   const blob = await renderCardToBlob(
     card,
     pixelRatio,
@@ -711,7 +838,8 @@ export async function exportSingleCardPng(
     .filter(Boolean)
     .join('_');
   return saveBlobFile(blob, `${sanitizeFilename(label)}.png`, {
-    filters: [{ name: 'PNG 图片', extensions: ['png'] }],
+    title: translate(lang, 'dialog.saveFile'),
+    filters: [{ name: translate(lang, 'dialog.filterPng'), extensions: ['png'] }],
     defaultDir: saveOptions?.defaultDir,
     directSave: saveOptions?.directSave,
   });
@@ -808,8 +936,9 @@ export async function exportBuiltDeckZip(
   pixelRatio: ExportScale = 2,
   onProgress?: (current: number, total: number, label: string) => void,
   signal?: AbortSignal,
-  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number },
+  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number; lang?: UILanguage },
 ): Promise<SaveFileOutcome> {
+  const lang: UILanguage = saveOptions?.lang ?? 'zh';
   const validEntries = deck.entries
     .map((entry) => ({
       entry,
@@ -860,7 +989,7 @@ export async function exportBuiltDeckZip(
       onProgress?.(
         i + 1,
         validEntries.length,
-        card.name || card.cardNumber || `卡片 ${i + 1}`,
+        card.name || card.cardNumber || translate(lang, 'common.defaultCardLabel', { index: i + 1 }),
       );
       const { element, width, height } = await mountCardOnHost(host, root, card);
       if (signal?.aborted) throw new ExportAbortedError();
@@ -903,25 +1032,27 @@ export async function exportBuiltDeckZip(
   const safeDeckName = sanitizeFilename(deck.name || 'ws-deck');
   const zipFilename =
     mode === 'unique'
-      ? `${safeDeckName}_按卡种_${totalCards}张.zip`
-      : `${safeDeckName}_完整${totalCards}张.zip`;
+      ? translate(lang, 'export.fileDeckUnique', { name: safeDeckName, count: totalCards })
+      : translate(lang, 'export.fileDeckExpanded', { name: safeDeckName, count: totalCards });
 
   return saveBlobFile(zipBlob, zipFilename, {
-    filters: [{ name: 'ZIP 压缩包', extensions: ['zip'] }],
+    title: translate(lang, 'dialog.saveFile'),
+    filters: [{ name: translate(lang, 'dialog.filterZip'), extensions: ['zip'] }],
     defaultDir: saveOptions?.defaultDir,
     directSave: saveOptions?.directSave,
   });
 }
 
-const SHEET_COLORS: { key: CardColor; label: string; hex: string }[] = [
-  { key: 'yellow', label: '黄', hex: '#eab308' },
-  { key: 'green', label: '绿', hex: '#22c55e' },
-  { key: 'red', label: '红', hex: '#ef4444' },
-  { key: 'blue', label: '蓝', hex: '#3b82f6' },
+const SHEET_COLORS: { key: CardColor; labelKey: TranslationKey; hex: string }[] = [
+  { key: 'yellow', labelKey: 'ws.color.yellow', hex: '#eab308' },
+  { key: 'green', labelKey: 'ws.color.green', hex: '#22c55e' },
+  { key: 'red', labelKey: 'ws.color.red', hex: '#ef4444' },
+  { key: 'blue', labelKey: 'ws.color.blue', hex: '#3b82f6' },
 ];
 
 const SHEET_TRIGGERS: { key: TriggerType; icon: string }[] = [
   { key: 'soul', icon: 'soul.png' },
+  { key: '2soul', icon: 'climaxsoul.png' },
   { key: 'door', icon: 'door.png' },
   { key: 'gate', icon: 'gate.png' },
   { key: 'book', icon: 'book.png' },
@@ -1131,8 +1262,15 @@ export async function exportBuiltDeckSheetPng(
   cardsById: Map<string, WSCardData>,
   onProgress?: (current: number, total: number, label: string) => void,
   signal?: AbortSignal,
-  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number },
+  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number; lang?: UILanguage },
 ): Promise<SaveFileOutcome> {
+  const lang: UILanguage = saveOptions?.lang ?? 'zh';
+  const uiSansFont =
+    lang === 'ja'
+      ? '"Yu Gothic UI", "Meiryo", "Hiragino Sans", system-ui, sans-serif'
+      : lang === 'en'
+        ? '"Segoe UI", "WS-OpenSans", system-ui, sans-serif'
+        : '"Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
   const t0 = performance.now();
   const sortedEntries = sortDeckEntries(deck.entries, cardsById);
   const nonClimaxItems: { card: WSCardData; count: number }[] = [];
@@ -1241,16 +1379,22 @@ export async function exportBuiltDeckSheetPng(
 
     // Deck title
     ctx.save();
-    ctx.font = '700 44px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+    ctx.font = `700 44px ${uiSansFont}`;
     ctx.fillStyle = '#f8fafc';
     ctx.textBaseline = 'top';
-    drawEllipsizedText(ctx, deck.name || '未命名卡组', hx + 32, hy + 26, titleMaxW);
+    drawEllipsizedText(
+      ctx,
+      deck.name || translate(lang, 'common.unnamedDeck'),
+      hx + 32,
+      hy + 26,
+      titleMaxW,
+    );
 
     // Metadata pills under title
     const metaY = hy + 94;
     let cursorX = hx + 32;
     const drawPill = (text: string, bg: string, border: string, fg: string) => {
-      ctx.font = '600 22px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+      ctx.font = `600 22px ${uiSansFont}`;
       const w = Math.ceil(ctx.measureText(text).width) + 28;
       const h = 40;
       ctx.beginPath();
@@ -1267,19 +1411,29 @@ export async function exportBuiltDeckSheetPng(
     };
 
     drawPill(
-      `总计 ${validation.totalCount} / ${WS_DECK_TARGET_TOTAL}`,
+      translate(lang, 'export.sheetTotal', {
+        count: validation.totalCount,
+        target: WS_DECK_TARGET_TOTAL,
+      }),
       validation.isTotalValid ? 'rgba(16, 185, 129, 0.18)' : 'rgba(148, 163, 184, 0.14)',
       validation.isTotalValid ? 'rgba(52, 211, 153, 0.55)' : 'rgba(148, 163, 184, 0.35)',
       validation.isTotalValid ? '#6ee7b7' : '#e2e8f0',
     );
     drawPill(
-      `高潮 ${validation.climaxCount} / ${WS_DECK_REQUIRED_CLIMAX}`,
+      translate(lang, 'export.sheetClimax', {
+        count: validation.climaxCount,
+        target: WS_DECK_REQUIRED_CLIMAX,
+      }),
       validation.isClimaxValid ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)',
       validation.isClimaxValid ? 'rgba(52, 211, 153, 0.55)' : 'rgba(248, 113, 113, 0.55)',
       validation.isClimaxValid ? '#6ee7b7' : '#fca5a5',
     );
     drawPill(
-      `角色 ${validation.typeCounts.CH} · 事件 ${validation.typeCounts.EV} · ${allItems.length} 种卡`,
+      translate(lang, 'export.sheetBreakdown', {
+        ch: validation.typeCounts.CH,
+        ev: validation.typeCounts.EV,
+        unique: allItems.length,
+      }),
       'rgba(148, 163, 184, 0.12)',
       'rgba(148, 163, 184, 0.25)',
       '#cbd5e1',
@@ -1377,11 +1531,11 @@ export async function exportBuiltDeckSheetPng(
       ctx.arc(colorTextX + 7, colorTextY + 10, 6, 0, Math.PI * 2);
       ctx.fillStyle = c.hex;
       ctx.fill();
-      ctx.font = '600 20px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+      ctx.font = `600 20px ${uiSansFont}`;
       ctx.fillStyle = cnt > 0 ? '#e2e8f0' : '#64748b';
-      const txt = `${c.label} ${cnt}`;
+      const txt = `${translate(lang, c.labelKey)} ${cnt}`;
       ctx.fillText(txt, colorTextX + 18, colorTextY + 10);
-      colorTextX += Math.ceil(ctx.measureText(txt).width) + 36;
+      colorTextX += Math.ceil(ctx.measureText(txt).width) + 32;
     }
 
     // Trigger Icons row
@@ -1433,14 +1587,14 @@ export async function exportBuiltDeckSheetPng(
 
     const drawSectionHeader = (title: string, rightStat: string, y: number) => {
       ctx.save();
-      ctx.font = '700 26px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+      ctx.font = `700 26px ${uiSansFont}`;
       ctx.fillStyle = '#e2e8f0';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(title, PAD_X, y + 18);
 
       const titleW = ctx.measureText(title).width;
-      ctx.font = '600 21px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+      ctx.font = `600 21px ${uiSansFont}`;
       ctx.fillStyle = '#94a3b8';
       ctx.textAlign = 'right';
       ctx.fillText(rightStat, PAD_X + contentWidth, y + 18);
@@ -1463,8 +1617,11 @@ export async function exportBuiltDeckSheetPng(
     try {
       if (nonClimaxItems.length > 0) {
         drawSectionHeader(
-          '角色 & 事件',
-          `${validation.nonClimaxCount} 张 · ${nonClimaxItems.length} 种`,
+          translate(lang, 'export.sheetNonClimaxTitle'),
+          translate(lang, 'export.sheetNonClimaxStat', {
+            count: validation.nonClimaxCount,
+            unique: nonClimaxItems.length,
+          }),
           cursorY,
         );
         cursorY += SEC_TITLE_H;
@@ -1476,7 +1633,9 @@ export async function exportBuiltDeckSheetPng(
           onProgress?.(
             renderedIdx,
             allItems.length,
-            card.name || card.cardNumber || `卡片 ${renderedIdx}`,
+            card.name ||
+              card.cardNumber ||
+              translate(lang, 'common.defaultCardLabel', { index: renderedIdx }),
           );
 
           const { element, width, height } = await mountCardOnHost(host, root, card);
@@ -1529,8 +1688,12 @@ export async function exportBuiltDeckSheetPng(
 
       if (climaxItems.length > 0) {
         drawSectionHeader(
-          '高潮卡',
-          `${validation.climaxCount} / ${WS_DECK_REQUIRED_CLIMAX} 张 · ${climaxItems.length} 种`,
+          translate(lang, 'export.sheetClimaxTitle'),
+          translate(lang, 'export.sheetClimaxStat', {
+            count: validation.climaxCount,
+            target: WS_DECK_REQUIRED_CLIMAX,
+            unique: climaxItems.length,
+          }),
           cursorY,
         );
         cursorY += SEC_TITLE_H;
@@ -1542,7 +1705,9 @@ export async function exportBuiltDeckSheetPng(
           onProgress?.(
             renderedIdx,
             allItems.length,
-            card.name || card.cardNumber || `卡片 ${renderedIdx}`,
+            card.name ||
+              card.cardNumber ||
+              translate(lang, 'common.defaultCardLabel', { index: renderedIdx }),
           );
 
           const { element, width, height } = await mountCardOnHost(host, root, card);
@@ -1593,7 +1758,7 @@ export async function exportBuiltDeckSheetPng(
     }
 
     if (signal?.aborted) throw new ExportAbortedError();
-    onProgress?.(allItems.length, allItems.length, '合成总览大图...');
+    onProgress?.(allItems.length, allItems.length, translate(lang, 'app.progressComposingSheet'));
 
     const maxBytes = saveOptions?.maxBytes ?? MAX_DECK_SHEET_PNG_BYTES;
     const encoded = await encodeCanvasToPngUnderLimit(sheetCanvas, maxBytes);
@@ -1606,9 +1771,13 @@ export async function exportBuiltDeckSheetPng(
     const safeDeckName = sanitizeFilename(deck.name || 'ws-deck');
     return await saveBlobFile(
       encoded.blob,
-      `${safeDeckName}_卡表总览_${validation.totalCount}张.png`,
+      translate(lang, 'export.fileDeckSheet', {
+        name: safeDeckName,
+        count: validation.totalCount,
+      }),
       {
-        filters: [{ name: 'PNG 图片', extensions: ['png'] }],
+        title: translate(lang, 'dialog.saveFile'),
+        filters: [{ name: translate(lang, 'dialog.filterPng'), extensions: ['png'] }],
         defaultDir: saveOptions?.defaultDir,
         directSave: saveOptions?.directSave,
       },
@@ -1624,8 +1793,9 @@ export async function exportDeckZip(
   pixelRatio: ExportScale = 2,
   onProgress?: (current: number, total: number, label: string) => void,
   signal?: AbortSignal,
-  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number },
+  saveOptions?: { defaultDir?: string; directSave?: boolean; maxBytes?: number; lang?: UILanguage },
 ): Promise<SaveFileOutcome> {
+  const lang: UILanguage = saveOptions?.lang ?? 'zh';
   if (cards.length === 0) {
     return { saved: false, canceled: true };
   }
@@ -1646,7 +1816,11 @@ export async function exportDeckZip(
     for (let i = 0; i < cards.length; i++) {
       if (signal?.aborted) throw new ExportAbortedError();
       const card = cards[i];
-      onProgress?.(i + 1, cards.length, card.name || card.cardNumber || `卡片 ${i + 1}`);
+      onProgress?.(
+        i + 1,
+        cards.length,
+        card.name || card.cardNumber || translate(lang, 'common.defaultCardLabel', { index: i + 1 }),
+      );
       const { element, width, height } = await mountCardOnHost(host, root, card);
       if (signal?.aborted) throw new ExportAbortedError();
       const blob = await renderMountedCardToBlob(
@@ -1675,7 +1849,8 @@ export async function exportDeckZip(
   const zipBlob = await zip.generateAsync({ type: 'blob' });
   if (signal?.aborted) throw new ExportAbortedError();
   return saveBlobFile(zipBlob, `ws-cards-${cards.length}.zip`, {
-    filters: [{ name: 'ZIP 压缩包', extensions: ['zip'] }],
+    title: translate(lang, 'dialog.saveFile'),
+    filters: [{ name: translate(lang, 'dialog.filterZip'), extensions: ['zip'] }],
     defaultDir: saveOptions?.defaultDir,
     directSave: saveOptions?.directSave,
   });

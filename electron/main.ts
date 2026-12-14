@@ -110,6 +110,7 @@ function registerIpcHandlers(projectsDir: string): void {
         defaultName: string;
         defaultDir?: string;
         directSave?: boolean;
+        title?: string;
         filters?: Array<{ name: string; extensions: string[] }>;
         dataBase64: string;
       },
@@ -138,8 +139,12 @@ function registerIpcHandlers(projectsDir: string): void {
       }
 
       const defaultPath = targetDir ? path.join(targetDir, safeName) : safeName;
+      const dialogTitle =
+        typeof payload.title === 'string' && payload.title.trim()
+          ? payload.title.trim()
+          : '保存文件';
       const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-        title: '保存文件',
+        title: dialogTitle,
         defaultPath,
         filters: payload.filters,
       });
@@ -151,18 +156,22 @@ function registerIpcHandlers(projectsDir: string): void {
     },
   );
 
-  ipcMain.handle('ws:select-directory', async (_event, currentDir?: string) => {
-    if (!mainWindow || mainWindow.isDestroyed()) {
-      return { canceled: true };
-    }
-    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
-      title: '选择默认导出文件夹',
-      defaultPath:
-        typeof currentDir === 'string' && currentDir.trim() && fs.existsSync(currentDir.trim())
-          ? currentDir.trim()
-          : undefined,
-      properties: ['openDirectory', 'createDirectory'],
-    });
+  ipcMain.handle(
+    'ws:select-directory',
+    async (_event, currentDir?: string, title?: string) => {
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        return { canceled: true };
+      }
+      const dialogTitle =
+        typeof title === 'string' && title.trim() ? title.trim() : '选择默认导出文件夹';
+      const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+        title: dialogTitle,
+        defaultPath:
+          typeof currentDir === 'string' && currentDir.trim() && fs.existsSync(currentDir.trim())
+            ? currentDir.trim()
+            : undefined,
+        properties: ['openDirectory', 'createDirectory'],
+      });
     if (canceled || !filePaths?.[0]) {
       return { canceled: true };
     }
@@ -326,7 +335,22 @@ if (!gotSingleInstanceLock) {
     }
   });
 
-  app.on('before-quit', () => {
-    void studioServer?.stop();
+  let isFlushingBeforeQuit = false;
+  app.on('before-quit', (event) => {
+    if (!studioServer || isFlushingBeforeQuit) return;
+    event.preventDefault();
+    isFlushingBeforeQuit = true;
+    const serverToStop = studioServer;
+    studioServer = null;
+    // Allow a brief window for renderer pagehide sendBeacon('/api/state') to arrive, then flush disk writes
+    const flushAndQuit = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      await Promise.race([
+        serverToStop.stop().catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+      app.quit();
+    };
+    void flushAndQuit();
   });
 }

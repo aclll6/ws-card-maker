@@ -22,6 +22,7 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
 } from 'react';
+import { useI18n, type TranslationKey } from '../../i18n';
 import {
   SP_COPYRIGHT_WIDTH_DEFAULT,
   SP_COPYRIGHT_WIDTH_MAX,
@@ -29,6 +30,7 @@ import {
   estimateSpCopyrightWidth,
   type ArtworkConfig,
   type CardColor,
+  type CardLanguage,
   type CardSide,
   type CardType,
   type FoilMode,
@@ -62,63 +64,69 @@ export interface StudioInspectorProps {
 
 type InspectorTab = 'params' | 'copy' | 'visual';
 
-const TABS: { id: InspectorTab; label: string }[] = [
-  { id: 'params', label: '基础' },
-  { id: 'copy', label: '文案' },
-  { id: 'visual', label: '图片' },
+const TABS: { id: InspectorTab; labelKey: TranslationKey }[] = [
+  { id: 'params', labelKey: 'inspector.tabParams' },
+  { id: 'copy', labelKey: 'inspector.tabCopy' },
+  { id: 'visual', labelKey: 'inspector.tabVisual' },
 ];
 
-const CARD_TYPES: { value: CardType; label: string }[] = [
-  { value: 'CH', label: '角色' },
-  { value: 'EV', label: '事件' },
-  { value: 'CX', label: '高潮' },
+const CARD_TYPES: { value: CardType; labelKey: TranslationKey }[] = [
+  { value: 'CH', labelKey: 'ws.cardType.CH' },
+  { value: 'EV', labelKey: 'ws.cardType.EV' },
+  { value: 'CX', labelKey: 'ws.cardType.CX' },
 ];
 
-const COLORS: { value: CardColor; label: string; hex: string }[] = [
-  { value: 'yellow', label: '黄', hex: '#eab308' },
-  { value: 'green', label: '绿', hex: '#22c55e' },
-  { value: 'red', label: '红', hex: '#ef4444' },
-  { value: 'blue', label: '蓝', hex: '#3b82f6' },
+const COLORS: { value: CardColor; labelKey: TranslationKey; hex: string }[] = [
+  { value: 'yellow', labelKey: 'ws.color.yellow', hex: '#eab308' },
+  { value: 'green', labelKey: 'ws.color.green', hex: '#22c55e' },
+  { value: 'red', labelKey: 'ws.color.red', hex: '#ef4444' },
+  { value: 'blue', labelKey: 'ws.color.blue', hex: '#3b82f6' },
 ];
 
-const SIDES: { value: CardSide; label: string }[] = [
-  { value: 'weiss', label: '白翼 Weiß' },
-  { value: 'schwarz', label: '黑翼 Schwarz' },
+const SIDES: { value: CardSide; labelKey: TranslationKey }[] = [
+  { value: 'weiss', labelKey: 'ws.side.weiss' },
+  { value: 'schwarz', labelKey: 'ws.side.schwarz' },
 ];
 
-const TRIGGER_OPTIONS: { value: TriggerType; label: string }[] = [
-  { value: 'none', label: '无' },
-  { value: 'soul', label: '魂' },
-  { value: 'door', label: '回归' },
-  { value: 'gate', label: '门' },
-  { value: 'book', label: '抽取' },
-  { value: 'bag', label: '储备' },
-  { value: 'wind', label: '返回' },
-  { value: 'shot', label: '射击' },
-  { value: 'treasure', label: '宝物' },
-  { value: 'standby', label: '待机' },
-  { value: 'choice', label: '选择' },
-  { value: 'chance', label: '机会' },
-  { value: 'discovery', label: '探索' },
-  { value: 'focus', label: '焦点' },
-  { value: 'recover', label: '恢复' },
+const TRIGGER_OPTIONS: { value: TriggerType; labelKey: TranslationKey }[] = [
+  { value: 'none', labelKey: 'ws.trigger.none' },
+  { value: 'soul', labelKey: 'ws.trigger.soul' },
+  { value: 'door', labelKey: 'ws.trigger.door' },
+  { value: 'gate', labelKey: 'ws.trigger.gate' },
+  { value: 'book', labelKey: 'ws.trigger.book' },
+  { value: 'bag', labelKey: 'ws.trigger.bag' },
+  { value: 'wind', labelKey: 'ws.trigger.wind' },
+  { value: 'shot', labelKey: 'ws.trigger.shot' },
+  { value: 'treasure', labelKey: 'ws.trigger.treasure' },
+  { value: 'standby', labelKey: 'ws.trigger.standby' },
+  { value: 'choice', labelKey: 'ws.trigger.choice' },
+  { value: 'chance', labelKey: 'ws.trigger.chance' },
+  { value: 'discovery', labelKey: 'ws.trigger.discovery' },
+  { value: 'focus', labelKey: 'ws.trigger.focus' },
+  { value: 'recover', labelKey: 'ws.trigger.recover' },
 ];
 
-const CH_EV_TRIGGERS: { value: TriggerType; label: string }[] = [
-  { value: 'none', label: '无' },
-  { value: 'soul', label: '魂 +1' },
+const CH_EV_TRIGGERS: { value: TriggerType; labelKey: TranslationKey }[] = [
+  { value: 'none', labelKey: 'ws.trigger.none' },
+  { value: 'soul', labelKey: 'ws.trigger.soulPlusOne' },
 ];
 
-const FOIL_MODES: { value: FoilMode; label: string }[] = [
-  { value: 'none', label: '平卡' },
-  { value: 'sp', label: 'SSP' },
+const CARD_LANGUAGES: { value: CardLanguage; label: string }[] = [
+  { value: 'zh', label: '简中' },
+  { value: 'ja', label: '日本語' },
+  { value: 'en', label: 'EN' },
 ];
 
-const SIGNATURE_FINISHES: { value: SignatureFinish; label: string }[] = [
-  { value: 'gold', label: '烫金' },
-  { value: 'silver', label: '烫银' },
-  { value: 'holo', label: '虹彩' },
-  { value: 'original', label: '原色' },
+const FOIL_MODES: { value: FoilMode; labelKey: TranslationKey }[] = [
+  { value: 'none', labelKey: 'ws.foil.none' },
+  { value: 'sp', labelKey: 'ws.foil.sp' },
+];
+
+const SIGNATURE_FINISHES: { value: SignatureFinish; labelKey: TranslationKey }[] = [
+  { value: 'gold', labelKey: 'inspector.finish.gold' },
+  { value: 'silver', labelKey: 'inspector.finish.silver' },
+  { value: 'holo', labelKey: 'inspector.finish.holo' },
+  { value: 'original', labelKey: 'inspector.finish.original' },
 ];
 
 const DEFAULT_SIGNATURE: SignatureConfig = {
@@ -150,65 +158,176 @@ const RARITIES = [
   'SEC',
 ];
 
-const SHORTCODE_GROUPS: {
+interface ShortcodeItem {
   token: string;
   code: string;
   label: string;
   cursorOffset?: number;
   cursorEndOffset?: number;
-}[] = [
-  { token: '永', code: '[永]', label: '永续' },
-  { token: '自', code: '[自]', label: '自动' },
-  { token: '起', code: '[起]', label: '起动' },
-  { token: '高潮联动', code: '[联动]', label: '高潮联动' },
-  { token: '回放', code: '[回放]', label: '回放' },
-  { token: '游戏1', code: '[游戏1]', label: '游戏1次' },
-  { token: '回合1', code: '[回合1]', label: '回合1次' },
-  { token: '回合2', code: '[回合2]', label: '回合2次' },
-  { token: '回合3', code: '[回合3]', label: '回合3次' },
-  { token: '闹铃', code: '[闹铃]', label: '闹铃' },
-  {
-    token: '助太刀图标',
-    code: '[助太刀 等级]',
-    label: '助太刀（拳头+加攻+等级）',
-    cursorOffset: 4,
-  },
-  {
-    token: '链接图标',
-    code: '[链接:名称]',
-    label: '链接（链条图标+自定义加粗名称）',
-    cursorOffset: 4,
-    cursorEndOffset: 6,
-  },
-  { token: '经验', code: '[经验]', label: '经验' },
-  { token: '集中', code: '[集中]', label: '集中' },
-  { token: '共鸣', code: '[共鸣]', label: '共鸣' },
-  { token: '记忆', code: '[记忆]', label: '记忆' },
-  { token: '继承', code: '[继承]', label: '继承' },
-  { token: '应援', code: '[应援]', label: '应援' },
-  { token: '再演', code: '[再演]', label: '再演' },
-  { token: '羁绊', code: '[羁绊]', label: '羁绊' },
-  { token: '大活跃', code: '[大活跃]', label: '大活跃' },
-  { token: '加速', code: '[加速]', label: '加速' },
-  { token: '切换', code: '[切换]', label: '切换' },
-  { token: '横置', code: '[横置]', label: '横置' },
-  { token: '倒置', code: '[倒置]', label: '倒置' },
-  { token: '竖置', code: '[竖置]', label: '竖置' },
-  { token: '魂', code: '[魂]', label: '魂' },
-  { token: '回归', code: '[回归]', label: '回归' },
-  { token: '门', code: '[门]', label: '门' },
-  { token: '抽取', code: '[抽取]', label: '抽取' },
-  { token: '储备', code: '[储备]', label: '储备' },
-  { token: '返回', code: '[返回]', label: '返回' },
-  { token: '射击', code: '[射击]', label: '射击' },
-  { token: '宝物', code: '[宝物]', label: '宝物' },
-  { token: '待机', code: '[待机]', label: '待机' },
-  { token: '选择', code: '[选择]', label: '选择' },
-  { token: '机会', code: '[机会]', label: '机会' },
-  { token: '探索', code: '[探索]', label: '探索' },
-  { token: '焦点', code: '[焦点]', label: '焦点' },
-  { token: '恢复', code: '[恢复]', label: '恢复' },
-];
+}
+
+const SHORTCODE_GROUPS_BY_LANG: Record<CardLanguage, ShortcodeItem[]> = {
+  zh: [
+    { token: '永', code: '[永]', label: '永续' },
+    { token: '自', code: '[自]', label: '自动' },
+    { token: '起', code: '[起]', label: '起动' },
+    { token: '高潮联动', code: '[联动]', label: '高潮联动' },
+    { token: '回放', code: '[回放]', label: '回放' },
+    { token: '游戏1', code: '[游戏1]', label: '游戏1次' },
+    { token: '回合1', code: '[回合1]', label: '回合1次' },
+    { token: '回合2', code: '[回合2]', label: '回合2次' },
+    { token: '回合3', code: '[回合3]', label: '回合3次' },
+    { token: '闹铃', code: '[闹铃]', label: '闹铃' },
+    {
+      token: '助太刀图标',
+      code: '[助太刀 等级]',
+      label: '助太刀（拳头+加攻+等级）',
+      cursorOffset: 4,
+    },
+    {
+      token: '链接图标',
+      code: '[链接:名称]',
+      label: '链接（链条图标+自定义加粗名称）',
+      cursorOffset: 4,
+      cursorEndOffset: 6,
+    },
+    { token: '经验', code: '[经验]', label: '经验' },
+    { token: '集中', code: '[集中]', label: '集中' },
+    { token: '共鸣', code: '[共鸣]', label: '共鸣' },
+    { token: '记忆', code: '[记忆]', label: '记忆' },
+    { token: '继承', code: '[继承]', label: '继承' },
+    { token: '应援', code: '[应援]', label: '应援' },
+    { token: '再演', code: '[再演]', label: '再演' },
+    { token: '羁绊', code: '[羁绊]', label: '羁绊' },
+    { token: '大活跃', code: '[大活跃]', label: '大活跃' },
+    { token: '加速', code: '[加速]', label: '加速' },
+    { token: '切换', code: '[切换]', label: '切换' },
+    { token: '横置', code: '[横置]', label: '横置' },
+    { token: '倒置', code: '[倒置]', label: '倒置' },
+    { token: '竖置', code: '[竖置]', label: '竖置' },
+    { token: '魂', code: '[魂]', label: '魂' },
+    { token: '回归', code: '[回归]', label: '回归' },
+    { token: '门', code: '[门]', label: '门' },
+    { token: '抽取', code: '[抽取]', label: '抽取' },
+    { token: '储备', code: '[储备]', label: '储备' },
+    { token: '返回', code: '[返回]', label: '返回' },
+    { token: '射击', code: '[射击]', label: '射击' },
+    { token: '宝物', code: '[宝物]', label: '宝物' },
+    { token: '待机', code: '[待机]', label: '待机' },
+    { token: '选择', code: '[选择]', label: '选择' },
+    { token: '机会', code: '[机会]', label: '机会' },
+    { token: '探索', code: '[探索]', label: '探索' },
+    { token: '焦点', code: '[焦点]', label: '焦点' },
+    { token: '恢复', code: '[恢复]', label: '恢复' },
+  ],
+  ja: [
+    { token: '永', code: '【永】', label: '永続' },
+    { token: '自', code: '【自】', label: '自動' },
+    { token: '起', code: '【起】', label: '起動' },
+    { token: '高潮联动', code: '【CXコンボ】', label: 'CXコンボ' },
+    { token: '回放', code: '【リプレイ】', label: 'リプレイ' },
+    { token: '游戏1', code: '【ゲーム1】', label: 'ゲーム1' },
+    { token: '回合1', code: '【ターン1】', label: 'ターン1' },
+    { token: '回合2', code: '【ターン2】', label: 'ターン2' },
+    { token: '回合3', code: '【ターン3】', label: 'ターン3' },
+    { token: '闹铃', code: '【アラーム】', label: 'アラーム' },
+    {
+      token: '助太刀图标',
+      code: '【助太刀 レベル】',
+      label: '助太刀（拳+パワー+レベル）',
+      cursorOffset: 4,
+    },
+    {
+      token: '链接图标',
+      code: '【リンク：名前】',
+      label: 'リンク（アイコン+太字名称）',
+      cursorOffset: 5,
+      cursorEndOffset: 7,
+    },
+    { token: '経験', code: '【経験】', label: '経験' },
+    { token: '集中', code: '【集中】', label: '集中' },
+    { token: '共鳴', code: '【共鳴】', label: '共鳴' },
+    { token: '記憶', code: '【記憶】', label: '記憶' },
+    { token: '継承', code: '【継承】', label: '継承' },
+    { token: '応援', code: '【応援】', label: '応援' },
+    { token: 'アンコール', code: '【アンコール】', label: 'アンコール' },
+    { token: '絆', code: '【絆】', label: '絆' },
+    { token: '大活躍', code: '【大活躍】', label: '大活躍' },
+    { token: '加速', code: '【加速】', label: '加速' },
+    { token: 'シフト', code: '【シフト】', label: 'シフト' },
+    { token: 'チェンジ', code: '【チェンジ】', label: 'チェンジ' },
+    { token: '横置', code: '【レスト】', label: 'レスト' },
+    { token: '倒置', code: '【リバース】', label: 'リバース' },
+    { token: '竖置', code: '【スタンド】', label: 'スタンド' },
+    { token: '魂', code: '【ソウル】', label: 'ソウル' },
+    { token: '回归', code: '【カムバック】', label: 'カムバック' },
+    { token: '门', code: '【ゲート】', label: 'ゲート' },
+    { token: '抽取', code: '【ドロー】', label: 'ドロー' },
+    { token: '储备', code: '【プール】', label: 'プール' },
+    { token: '返回', code: '【リターン】', label: 'リターン' },
+    { token: '射击', code: '【ショット】', label: 'ショット' },
+    { token: '宝物', code: '【トレジャー】', label: 'トレジャー' },
+    { token: '待机', code: '【スタンバイ】', label: 'スタンバイ' },
+    { token: '选择', code: '【チョイス】', label: 'チョイス' },
+    { token: '机会', code: '【チャンス】', label: 'チャンス' },
+    { token: '探索', code: '【ディスカバリー】', label: 'ディスカバリー' },
+    { token: '焦点', code: '【フォーカス】', label: 'フォーカス' },
+    { token: '恢复', code: '【リカバリー】', label: 'リカバリー' },
+  ],
+  en: [
+    { token: '永', code: '[CONT]', label: 'CONT' },
+    { token: '自', code: '[AUTO]', label: 'AUTO' },
+    { token: '起', code: '[ACT]', label: 'ACT' },
+    { token: '高潮联动', code: '[CXCOMBO]', label: 'CXCOMBO' },
+    { token: '回放', code: '[Replay]', label: 'REPLAY' },
+    { token: '游戏1', code: '[1/Game]', label: '1/GAME' },
+    { token: '回合1', code: '[1/Turn]', label: '1/TURN' },
+    { token: '回合2', code: '[2/Turn]', label: '2/TURN' },
+    { token: '回合3', code: '[3/Turn]', label: '3/TURN' },
+    { token: '闹铃', code: '[Alarm]', label: 'Alarm' },
+    {
+      token: '助太刀图标',
+      code: '[Backup , Level ]',
+      label: 'Backup (Power, Level)',
+      cursorOffset: 8,
+    },
+    {
+      token: '链接图标',
+      code: '[Link:Name]',
+      label: 'Link (Icon + Bold Name)',
+      cursorOffset: 6,
+      cursorEndOffset: 10,
+    },
+    { token: 'Experience', code: '[Experience]', label: 'Experience' },
+    { token: 'Brainstorm', code: '[Brainstorm]', label: 'Brainstorm' },
+    { token: 'Resonance', code: '[Resonance]', label: 'Resonance' },
+    { token: 'Memory', code: '[Memory]', label: 'Memory' },
+    { token: 'Assist', code: '[Assist]', label: 'Assist' },
+    { token: 'Encore', code: '[Encore]', label: 'Encore' },
+    { token: 'Bond', code: '[Bond]', label: 'Bond' },
+    { token: 'Great Performance', code: '[Great Performance]', label: 'Great Performance' },
+    { token: 'Accelerate', code: '[Accelerate]', label: 'Accelerate' },
+    { token: 'Shift', code: '[Shift]', label: 'Shift' },
+    { token: 'Change', code: '[Change]', label: 'Change' },
+    { token: '横置', code: '[Rest]', label: 'Rest' },
+    { token: '倒置', code: '[Reverse]', label: 'Reverse' },
+    { token: '竖置', code: '[Stand]', label: 'Stand' },
+    { token: '魂', code: '[Soul]', label: 'Soul' },
+    { token: '回归', code: '[Comeback]', label: 'Comeback' },
+    { token: '门', code: '[Gate]', label: 'Gate' },
+    { token: '抽取', code: '[Draw]', label: 'Draw' },
+    { token: '储备', code: '[Pool]', label: 'Pool' },
+    { token: '返回', code: '[Return]', label: 'Return' },
+    { token: '射击', code: '[Shot]', label: 'Shot' },
+    { token: '宝物', code: '[Treasure]', label: 'Treasure' },
+    { token: '待机', code: '[Standby]', label: 'Standby' },
+    { token: '选择', code: '[Choice]', label: 'Choice' },
+    { token: '机会', code: '[Chance]', label: 'Chance' },
+    { token: '探索', code: '[Discovery]', label: 'Discovery' },
+    { token: '焦点', code: '[Focus]', label: 'Focus' },
+    { token: '恢复', code: '[Recovery]', label: 'Recovery' },
+  ],
+};
 
 export const StudioInspector = memo(function StudioInspector({
   card,
@@ -222,6 +341,7 @@ export const StudioInspector = memo(function StudioInspector({
   onResetArtwork,
   onNotice,
 }: StudioInspectorProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<InspectorTab>('params');
   const [traitDraft, setTraitDraft] = useState('');
   const [uploadingArt, setUploadingArt] = useState(false);
@@ -297,10 +417,10 @@ export const StudioInspector = memo(function StudioInspector({
       };
       if (onChangeCard) onChangeCard(targetCardId, patch);
       else onChange(patch);
-      onNotice?.('已导入背景立绘');
+      onNotice?.(t('inspector.noticeArtImported'));
     } catch (err) {
       console.error('Artwork upload failed:', err);
-      onNotice?.(err instanceof Error ? err.message : '导入背景立绘失败');
+      onNotice?.(err instanceof Error ? err.message : t('inspector.noticeArtFailed'));
     } finally {
       setUploadingArt(false);
     }
@@ -316,10 +436,10 @@ export const StudioInspector = memo(function StudioInspector({
       const url = await uploadStudioImage(file);
       if (onChangeCard) onChangeCard(targetCardId, { logoUrl: url });
       else onChange({ logoUrl: url });
-      onNotice?.('已更新系列 Logo');
+      onNotice?.(t('inspector.noticeLogoUpdated'));
     } catch (err) {
       console.error('Logo upload failed:', err);
-      onNotice?.(err instanceof Error ? err.message : '上传系列 Logo 失败');
+      onNotice?.(err instanceof Error ? err.message : t('inspector.noticeLogoFailed'));
     } finally {
       setUploadingLogo(false);
     }
@@ -338,10 +458,10 @@ export const StudioInspector = memo(function StudioInspector({
       };
       if (onChangeCard) onChangeCard(targetCardId, patch);
       else onChange(patch);
-      onNotice?.('已上传签名图片');
+      onNotice?.(t('inspector.noticeSigUploaded'));
     } catch (err) {
       console.error('Signature upload failed:', err);
-      onNotice?.(err instanceof Error ? err.message : '上传签名图片失败');
+      onNotice?.(err instanceof Error ? err.message : t('inspector.noticeSigFailed'));
     }
   };
 
@@ -377,7 +497,8 @@ export const StudioInspector = memo(function StudioInspector({
     const end = textarea.selectionEnd ?? current.length;
 
     if (start === end) {
-      const placeholder = '加粗文字';
+      const placeholder =
+        cardLanguage === 'en' ? 'Bold Text' : cardLanguage === 'ja' ? '太字テキスト' : '加粗文字';
       const nextText = `${current.slice(0, start)}**${placeholder}**${current.slice(end)}`;
       onChange({ effectText: nextText });
       requestAnimationFrame(() => {
@@ -456,14 +577,14 @@ export const StudioInspector = memo(function StudioInspector({
   };
 
   const unwrapRedTag = (text: string): string | null => {
-    if (text.length <= 4) return null;
-    const isAscii =
-      (text.startsWith('[红:') || text.startsWith('[红：')) && text.endsWith(']');
-    const isCn =
-      (text.startsWith('【红:') || text.startsWith('【红：')) && text.endsWith('】');
-    if (!isAscii && !isCn) return null;
-    const openChar = isAscii ? '[' : '【';
-    const closeChar = isAscii ? ']' : '】';
+    const m = /^(\[|【)(?:红|赤|red)\s*[:：](.*)(\]|】)$/i.exec(text);
+    if (!m) return null;
+    const openChar = m[1];
+    const closeChar = m[3];
+    if ((openChar === '[' && closeChar !== ']') || (openChar === '【' && closeChar !== '】')) {
+      return null;
+    }
+    if (!m[2]) return null;
     let depth = 0;
     for (let i = 0; i < text.length; i += 1) {
       if (text[i] === openChar) depth += 1;
@@ -472,8 +593,11 @@ export const StudioInspector = memo(function StudioInspector({
         if (depth === 0 && i !== text.length - 1) return null;
       }
     }
-    return depth === 0 ? text.slice(3, -1) : null;
+    return depth === 0 ? m[2] : null;
   };
+
+  const cardLanguage: CardLanguage = card.language ?? 'zh';
+  const shortcodeGroups = SHORTCODE_GROUPS_BY_LANG[cardLanguage];
 
   const toggleRedSelection = () => {
     const textarea = textareaRef.current;
@@ -481,21 +605,28 @@ export const StudioInspector = memo(function StudioInspector({
     if (!textarea) return;
     const start = textarea.selectionStart ?? current.length;
     const end = textarea.selectionEnd ?? current.length;
+    const redOpen =
+      cardLanguage === 'en' ? '[Red:' : cardLanguage === 'ja' ? '【赤：' : '[红:';
+    const redClose = cardLanguage === 'ja' ? '】' : ']';
 
     if (start === end) {
-      const placeholder = '红色文字';
-      const nextText = `${current.slice(0, start)}[红:${placeholder}]${current.slice(end)}`;
+      const placeholder =
+        cardLanguage === 'en' ? 'Red Text' : cardLanguage === 'ja' ? '赤テキスト' : '红色文字';
+      const nextText = `${current.slice(0, start)}${redOpen}${placeholder}${redClose}${current.slice(end)}`;
       onChange({ effectText: nextText });
       requestAnimationFrame(() => {
         textarea.focus();
-        textarea.setSelectionRange(start + 3, start + 3 + placeholder.length);
+        textarea.setSelectionRange(
+          start + redOpen.length,
+          start + redOpen.length + placeholder.length,
+        );
       });
       return;
     }
 
     const selected = current.slice(start, end);
 
-    // Case 1: Selected single-line text is already wrapped in [红:...] / 【红：...】
+    // Case 1: Selected single-line text is already wrapped in [红:...] / [赤:...] / [Red:...]
     if (!selected.includes('\n')) {
       const unwrapped = unwrapRedTag(selected);
       if (unwrapped !== null) {
@@ -508,23 +639,26 @@ export const StudioInspector = memo(function StudioInspector({
         return;
       }
 
-      // Case 2: Immediately surrounded by [红: ... ] or 【红： ... 】
-      const before3 = start >= 3 ? current.slice(start - 3, start) : '';
+      // Case 2: Immediately surrounded by [红:...] / [赤:...] / [Red:...]
+      const beforeMatch = /(\[|【)(?:红|赤|red)\s*[:：]$/i.exec(current.slice(0, start));
       const after1 = current.slice(end, end + 1);
-      const isAsciiWrapped = (before3 === '[红:' || before3 === '[红：') && after1 === ']';
-      const isCnWrapped = (before3 === '【红:' || before3 === '【红：') && after1 === '】';
-      if (isAsciiWrapped || isCnWrapped) {
-        const nextText = `${current.slice(0, start - 3)}${selected}${current.slice(end + 1)}`;
+      if (
+        beforeMatch &&
+        ((beforeMatch[1] === '[' && after1 === ']') ||
+          (beforeMatch[1] === '【' && after1 === '】'))
+      ) {
+        const prefixLen = beforeMatch[0].length;
+        const nextText = `${current.slice(0, start - prefixLen)}${selected}${current.slice(end + 1)}`;
         onChange({ effectText: nextText });
         requestAnimationFrame(() => {
           textarea.focus();
-          textarea.setSelectionRange(start - 3, end - 3);
+          textarea.setSelectionRange(start - prefixLen, end - prefixLen);
         });
         return;
       }
     }
 
-    // Case 3: Multi-line selection — toggle [红:...] per non-empty line
+    // Case 3: Multi-line selection — toggle red tag per non-empty line
     if (selected.includes('\n')) {
       const lines = selected.split('\n');
       const nonEmpty = lines.filter((line) => line.trim().length > 0);
@@ -536,7 +670,7 @@ export const StudioInspector = memo(function StudioInspector({
           const unwrapped = unwrapRedTag(line);
           if (allRed) return unwrapped ?? line;
           if (unwrapped !== null) return line;
-          return `[红:${line}]`;
+          return `${redOpen}${line}${redClose}`;
         })
         .join('\n');
       const nextText = `${current.slice(0, start)}${transformed}${current.slice(end)}`;
@@ -548,17 +682,17 @@ export const StudioInspector = memo(function StudioInspector({
       return;
     }
 
-    // Case 4: Normal single-line selection — wrap in [红:...] and keep inner text selected
-    const nextText = `${current.slice(0, start)}[红:${selected}]${current.slice(end)}`;
+    // Case 4: Normal single-line selection — wrap in red tag and keep inner text selected
+    const nextText = `${current.slice(0, start)}${redOpen}${selected}${redClose}${current.slice(end)}`;
     onChange({ effectText: nextText });
     requestAnimationFrame(() => {
       textarea.focus();
-      textarea.setSelectionRange(start + 3, end + 3);
+      textarea.setSelectionRange(start + redOpen.length, end + redOpen.length);
     });
   };
 
   const addTrait = () => {
-    const clean = traitDraft.trim().replace(/^《+|》+$/g, '').trim();
+    const clean = traitDraft.trim().replace(/^[《<]+|[》>]+$/g, '').trim();
     if (!clean || card.traits.length >= 3) return;
     if (!card.traits.includes(clean)) {
       onChange({ traits: [...card.traits, clean] });
@@ -588,14 +722,14 @@ export const StudioInspector = memo(function StudioInspector({
 
   return (
     <aside
-      aria-label="卡牌属性检查器"
+      aria-label={t('inspector.ariaLabel')}
       className="sp-sidebar w-[356px] shrink-0 h-full border-l border-[var(--sp-border)] flex flex-col overflow-hidden"
     >
       {/* Top 3-Segment Tabs */}
       <div className="px-3.5 pt-2.5 pb-2 border-b border-[var(--sp-border)] select-none">
         <div
           role="tablist"
-          aria-label="检查器分区"
+          aria-label={t('inspector.tabsLabel')}
           onKeyDown={handleTabKeyDown}
           className="sp-segmented grid-cols-3 h-[30px]"
         >
@@ -613,7 +747,7 @@ export const StudioInspector = memo(function StudioInspector({
                 onClick={() => setActiveTab(tab.id)}
                 className="sp-segmented-item text-[12px]"
               >
-                {tab.label}
+                {t(tab.labelKey)}
               </button>
             );
           })}
@@ -635,10 +769,10 @@ export const StudioInspector = memo(function StudioInspector({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                    卡牌种类
+                    {t('inspector.cardType')}
                   </span>
                   <span className="text-[11px] text-[var(--sp-text-muted)]">
-                    {isClimax ? '横版 88:63' : '竖版 63:88'}
+                    {isClimax ? t('inspector.ratioLandscape') : t('inspector.ratioPortrait')}
                   </span>
                 </div>
                 <div className="sp-segmented grid-cols-3 h-[30px]">
@@ -651,7 +785,10 @@ export const StudioInspector = memo(function StudioInspector({
                         aria-pressed={active}
                         onClick={() => {
                           if (item.value === 'CX') {
-                            const defaultEffect = getDefaultClimaxEffect(card.trigger);
+                            const defaultEffect = getDefaultClimaxEffect(
+                              card.trigger,
+                              cardLanguage,
+                            );
                             onChange({
                               cardType: 'CX',
                               ...(shouldAutoAddSoulSecondary(card.trigger) && !card.secondaryTrigger
@@ -673,9 +810,9 @@ export const StudioInspector = memo(function StudioInspector({
                             });
                           }
                         }}
-                        className="sp-segmented-item text-[12px]"
+                        className="sp-segmented-item text-[11.5px] px-1 truncate"
                       >
-                        {item.label}
+                        {t(item.labelKey)}
                       </button>
                     );
                   })}
@@ -684,17 +821,18 @@ export const StudioInspector = memo(function StudioInspector({
 
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                  颜色
+                  {t('inspector.color')}
                 </span>
-                <div className="flex items-center gap-2.5 pr-1" role="group" aria-label="卡牌颜色">
+                <div className="flex items-center gap-2.5 pr-1" role="group" aria-label={t('inspector.colorGroup')}>
                   {COLORS.map((c) => {
                     const active = card.color === c.value;
+                    const colorLabel = t(c.labelKey);
                     return (
                       <button
                         key={c.value}
                         type="button"
-                        title={c.label}
-                        aria-label={`颜色：${c.label}`}
+                        title={colorLabel}
+                        aria-label={t('inspector.colorAria', { color: colorLabel })}
                         aria-pressed={active}
                         onClick={() => onChange({ color: c.value })}
                         className="w-[22px] h-[22px] rounded-full cursor-pointer transition-transform"
@@ -711,20 +849,21 @@ export const StudioInspector = memo(function StudioInspector({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)] shrink-0">
-                  阵营
+                  {t('inspector.side')}
                 </span>
-                <div className="sp-segmented grid-cols-2 h-[28px] w-[200px]">
+                <div className="sp-segmented grid-cols-2 h-[28px] flex-1 max-w-[244px]">
                   {SIDES.map((s) => (
                     <button
                       key={s.value}
                       type="button"
+                      title={t(s.labelKey)}
                       aria-pressed={card.side === s.value}
                       onClick={() => onChange({ side: s.value })}
-                      className="sp-segmented-item text-[11.5px]"
+                      className="sp-segmented-item text-[10.5px] px-1 truncate"
                     >
-                      {s.label}
+                      {t(s.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -732,9 +871,9 @@ export const StudioInspector = memo(function StudioInspector({
 
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)] shrink-0">
-                  卡面样式
+                  {t('inspector.cardStyle')}
                 </span>
-                <div className="sp-segmented grid-cols-2 h-[28px] w-[200px]">
+                <div className="sp-segmented grid-cols-2 h-[28px] w-[216px]">
                   {FOIL_MODES.map((m) => {
                     const active =
                       m.value === 'none'
@@ -748,10 +887,45 @@ export const StudioInspector = memo(function StudioInspector({
                         onClick={() => onChange({ foilMode: m.value })}
                         className="sp-segmented-item text-[11.5px]"
                       >
-                        {m.label}
+                        {t(m.labelKey)}
                       </button>
                     );
                   })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)] shrink-0">
+                  {t('inspector.cardLanguage')}
+                </span>
+                <div
+                  className="sp-segmented grid-cols-3 h-[28px] w-[216px]"
+                  role="group"
+                  aria-label={t('inspector.cardLanguage')}
+                >
+                  {CARD_LANGUAGES.map((lang) => (
+                    <button
+                      key={lang.value}
+                      type="button"
+                      aria-pressed={cardLanguage === lang.value}
+                      onClick={() => {
+                        const patch: Partial<WSCardData> = {
+                          language: lang.value === 'zh' ? undefined : lang.value,
+                        };
+                        if (
+                          card.cardType === 'CX' &&
+                          isDefaultOrEmptyClimaxEffect(card.effectText)
+                        ) {
+                          patch.effectText =
+                            getDefaultClimaxEffect(card.trigger, lang.value) ?? '';
+                        }
+                        onChange(patch);
+                      }}
+                      className="sp-segmented-item text-[11.5px]"
+                    >
+                      {lang.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </section>
@@ -763,11 +937,11 @@ export const StudioInspector = memo(function StudioInspector({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11.5px]">
                     <span className="font-medium text-[var(--sp-text-secondary)]">
-                      等级
+                      {t('inspector.level')}
                     </span>
                     {card.level === 0 && (
                       <span className="text-[10.5px] px-1.5 py-0.5 rounded-[5px] bg-[var(--sp-surface-subtle)] text-[var(--sp-text-muted)]">
-                        Lv.0 不限色
+                        {t('inspector.lv0NoColorLimit')}
                       </span>
                     )}
                   </div>
@@ -789,12 +963,12 @@ export const StudioInspector = memo(function StudioInspector({
                 {/* Cost */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                    费用
+                    {t('inspector.cost')}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      aria-label="减少费用"
+                      aria-label={t('inspector.decreaseCost')}
                       onClick={() => onChange({ cost: Math.max(0, card.cost - 1) })}
                       className="sp-btn w-[28px] h-[28px] flex items-center justify-center"
                     >
@@ -804,7 +978,7 @@ export const StudioInspector = memo(function StudioInspector({
                       type="number"
                       min={0}
                       max={20}
-                      aria-label="费用数值"
+                      aria-label={t('inspector.costValue')}
                       value={card.cost}
                       onChange={(e) =>
                         onChange({
@@ -815,7 +989,7 @@ export const StudioInspector = memo(function StudioInspector({
                     />
                     <button
                       type="button"
-                      aria-label="增加费用"
+                      aria-label={t('inspector.increaseCost')}
                       onClick={() => onChange({ cost: Math.min(20, card.cost + 1) })}
                       className="sp-btn w-[28px] h-[28px] flex items-center justify-center"
                     >
@@ -829,7 +1003,7 @@ export const StudioInspector = memo(function StudioInspector({
                   <>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                        力量值
+                        {t('inspector.power')}
                       </span>
                       <div className="flex items-center gap-1">
                         <button
@@ -846,7 +1020,7 @@ export const StudioInspector = memo(function StudioInspector({
                           step={500}
                           min={0}
                           max={99500}
-                          aria-label="力量值数值"
+                          aria-label={t('inspector.powerValue')}
                           value={card.power}
                           onChange={(e) =>
                             onChange({
@@ -867,15 +1041,15 @@ export const StudioInspector = memo(function StudioInspector({
 
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                        灵魂值
+                        {t('inspector.soul')}
                       </span>
                       <div className="sp-segmented grid-cols-4 h-[28px] w-[196px]">
                         {([0, 1, 2, 3] as const).map((s) => (
                           <button
                             key={s}
                             type="button"
-                            title={`${s} 魂`}
-                            aria-label={`${s} 魂`}
+                            title={t('inspector.soulCount', { count: s })}
+                            aria-label={t('inspector.soulCount', { count: s })}
                             aria-pressed={card.soul === s}
                             onClick={() => onChange({ soul: s })}
                             className="sp-segmented-item sp-num text-[11.5px] inline-flex items-center justify-center"
@@ -921,7 +1095,7 @@ export const StudioInspector = memo(function StudioInspector({
                     }`}
                   >
                     <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>助太刀</span>
+                    <span>{t('inspector.backup')}</span>
                   </button>
                   <button
                     type="button"
@@ -940,7 +1114,7 @@ export const StudioInspector = memo(function StudioInspector({
                     }`}
                   >
                     <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>闹铃</span>
+                    <span>{t('inspector.alarm')}</span>
                   </button>
                 </div>
               </section>
@@ -948,27 +1122,27 @@ export const StudioInspector = memo(function StudioInspector({
 
             {/* Section 3: Trigger Selector */}
             <section className="px-4 py-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                  触发标记
+                  {t('inspector.trigger')}
                 </span>
                 {isClimax && (
-                  <div className="sp-segmented grid-cols-2 h-[24px] w-[108px]">
+                  <div className="sp-segmented grid-cols-2 h-[24px] min-w-[126px]">
                     <button
                       type="button"
                       aria-pressed={cxTriggerSlot === 'primary'}
                       onClick={() => setCxTriggerSlot('primary')}
-                      className="sp-segmented-item text-[11px]"
+                      className="sp-segmented-item text-[10.5px] px-1.5"
                     >
-                      主标
+                      {t('inspector.triggerPrimary')}
                     </button>
                     <button
                       type="button"
                       aria-pressed={cxTriggerSlot === 'secondary'}
                       onClick={() => setCxTriggerSlot('secondary')}
-                      className="sp-segmented-item text-[11px]"
+                      className="sp-segmented-item text-[10.5px] px-1.5"
                     >
-                      副标
+                      {t('inspector.triggerSecondary')}
                     </button>
                   </div>
                 )}
@@ -977,14 +1151,15 @@ export const StudioInspector = memo(function StudioInspector({
               {!isClimax ? (
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
-                    {CH_EV_TRIGGERS.map((t) => {
-                      const active = card.trigger === t.value;
+                    {CH_EV_TRIGGERS.map((item) => {
+                      const active = card.trigger === item.value;
+                      const label = t(item.labelKey);
                       return (
                         <button
-                          key={t.value}
+                          key={item.value}
                           type="button"
                           aria-pressed={active}
-                          onClick={() => onChange({ trigger: t.value })}
+                          onClick={() => onChange({ trigger: item.value })}
                           className={`flex items-center gap-2 px-2.5 py-2 rounded-[8px] border text-[12px] font-medium cursor-pointer transition-colors ${
                             active
                               ? 'bg-[var(--sp-accent-soft)] border-[var(--sp-accent)] text-[var(--sp-text-primary)]'
@@ -992,11 +1167,11 @@ export const StudioInspector = memo(function StudioInspector({
                           }`}
                         >
                           <img
-                            src={getTriggerAssetPath(t.value)}
-                            alt={t.label}
+                            src={getTriggerAssetPath(item.value)}
+                            alt={label}
                             className="w-5 h-6 object-contain"
                           />
-                          <span>{t.label}</span>
+                          <span>{label}</span>
                         </button>
                       );
                     })}
@@ -1008,7 +1183,7 @@ export const StudioInspector = memo(function StudioInspector({
                     onClick={() => setShowMoreTriggers((v) => !v)}
                     className="w-full flex items-center justify-between px-1 py-1 text-[11.5px] text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] cursor-pointer transition-colors"
                   >
-                    <span>更多触发标记</span>
+                    <span>{t('inspector.moreTriggers')}</span>
                     <ChevronDown
                       className={`w-3.5 h-3.5 transition-transform ${
                         showMoreTriggers ? 'rotate-180' : ''
@@ -1018,30 +1193,33 @@ export const StudioInspector = memo(function StudioInspector({
                   </button>
 
                   {showMoreTriggers && (
-                    <div className="grid grid-cols-5 gap-1.5">
+                    <div className="grid grid-cols-4 gap-1.5">
                       {TRIGGER_OPTIONS.filter(
-                        (t) => t.value !== 'none' && t.value !== 'soul',
-                      ).map((t) => {
-                        const active = card.trigger === t.value;
+                        (item) => item.value !== 'none' && item.value !== 'soul',
+                      ).map((item) => {
+                        const active = card.trigger === item.value;
+                        const label = t(item.labelKey);
                         return (
                           <button
-                            key={t.value}
+                            key={item.value}
                             type="button"
-                            title={t.label}
+                            title={label}
                             aria-pressed={active}
-                            onClick={() => onChange({ trigger: t.value })}
-                            className={`flex flex-col items-center justify-center py-1.5 rounded-[8px] border cursor-pointer transition-colors ${
+                            onClick={() => onChange({ trigger: item.value })}
+                            className={`min-w-0 flex flex-col items-center justify-center py-1.5 px-0.5 rounded-[8px] border cursor-pointer transition-colors ${
                               active
                                 ? 'bg-[var(--sp-accent-soft)] border-[var(--sp-accent)] text-[var(--sp-text-primary)]'
                                 : 'bg-[var(--sp-surface)] border-[var(--sp-border)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)]'
                             }`}
                           >
                             <img
-                              src={getTriggerAssetPath(t.value)}
-                              alt={t.label}
+                              src={getTriggerAssetPath(item.value)}
+                              alt={label}
                               className="w-5 h-6 object-contain"
                             />
-                            <span className="text-[10.5px] mt-0.5">{t.label}</span>
+                            <span className="text-[10px] mt-0.5 w-full truncate text-center">
+                              {label}
+                            </span>
                           </button>
                         );
                       })}
@@ -1050,60 +1228,69 @@ export const StudioInspector = memo(function StudioInspector({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="grid grid-cols-5 gap-1.5">
-                    {TRIGGER_OPTIONS.map((t) => {
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {TRIGGER_OPTIONS.map((item) => {
                       const currentVal =
                         cxTriggerSlot === 'primary'
                           ? card.trigger
                           : card.secondaryTrigger ?? 'none';
-                      const active = currentVal === t.value;
+                      const active = currentVal === item.value;
+                      const label = t(item.labelKey);
                       return (
                         <button
-                          key={t.value}
+                          key={item.value}
                           type="button"
-                          title={t.label}
+                          title={label}
                           aria-pressed={active}
                           onClick={() => {
                             if (cxTriggerSlot === 'primary') {
-                              const patch: Partial<WSCardData> = { trigger: t.value };
-                              if (shouldAutoAddSoulSecondary(t.value)) {
+                              const patch: Partial<WSCardData> = { trigger: item.value };
+                              if (shouldAutoAddSoulSecondary(item.value)) {
                                 patch.secondaryTrigger = 'soul';
                               } else if (
                                 shouldAutoAddSoulSecondary(card.trigger) &&
                                 card.secondaryTrigger === 'soul' &&
-                                t.value !== 'soul'
+                                item.value !== 'soul'
                               ) {
                                 patch.secondaryTrigger = undefined;
                               }
                               if (isDefaultOrEmptyClimaxEffect(card.effectText)) {
-                                patch.effectText = getDefaultClimaxEffect(t.value) ?? '';
+                                patch.effectText =
+                                  getDefaultClimaxEffect(item.value, cardLanguage) ?? '';
                               }
                               onChange(patch);
                             } else {
                               onChange({
                                 secondaryTrigger:
-                                  t.value === 'none' ? undefined : t.value,
+                                  item.value === 'none' ? undefined : item.value,
                               });
                             }
                           }}
-                          className={`flex flex-col items-center justify-center py-1.5 rounded-[8px] border cursor-pointer transition-colors ${
+                          className={`min-w-0 flex flex-col items-center justify-center py-1.5 px-0.5 rounded-[8px] border cursor-pointer transition-colors ${
                             active
                               ? 'bg-[var(--sp-accent-soft)] border-[var(--sp-accent)] text-[var(--sp-text-primary)]'
                               : 'bg-[var(--sp-surface)] border-[var(--sp-border)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)]'
                           }`}
                         >
                           <img
-                            src={getTriggerAssetPath(t.value)}
-                            alt={t.label}
+                            src={getTriggerAssetPath(item.value)}
+                            alt={label}
                             className="w-5 h-6 object-contain"
                           />
-                          <span className="text-[10.5px] mt-0.5">{t.label}</span>
+                          <span className="text-[10px] mt-0.5 w-full truncate text-center">
+                            {label}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
                   <p className="text-[11px] text-[var(--sp-text-muted)]">
-                    当前编辑：{cxTriggerSlot === 'primary' ? '主触发' : '副触发（选「无」为单标）'}
+                    {t('inspector.editingTrigger', {
+                      slot:
+                        cxTriggerSlot === 'primary'
+                          ? t('inspector.editingPrimary')
+                          : t('inspector.editingSecondary'),
+                    })}
                   </p>
                 </div>
               )}
@@ -1126,14 +1313,14 @@ export const StudioInspector = memo(function StudioInspector({
                   htmlFor="ws-card-name"
                   className="block text-[11.5px] font-medium text-[var(--sp-text-secondary)]"
                 >
-                  卡名
+                  {t('inspector.cardName')}
                 </label>
                 <input
                   id="ws-card-name"
                   type="text"
                   value={card.name}
                   onChange={(e) => onChange({ name: e.target.value })}
-                  placeholder="输入中文卡名..."
+                  placeholder={t('inspector.cardNamePlaceholder')}
                   className="sp-input w-full h-[32px] px-2.5 text-[12.5px] font-medium"
                 />
               </div>
@@ -1144,7 +1331,7 @@ export const StudioInspector = memo(function StudioInspector({
                     htmlFor="ws-card-number"
                     className="block text-[11.5px] font-medium text-[var(--sp-text-secondary)]"
                   >
-                    编号
+                    {t('inspector.cardNumber')}
                   </label>
                   <input
                     id="ws-card-number"
@@ -1160,7 +1347,7 @@ export const StudioInspector = memo(function StudioInspector({
                     htmlFor="ws-card-rarity"
                     className="block text-[11.5px] font-medium text-[var(--sp-text-secondary)]"
                   >
-                    罕贵度
+                    {t('inspector.rarity')}
                   </label>
                   <select
                     id="ws-card-rarity"
@@ -1186,10 +1373,10 @@ export const StudioInspector = memo(function StudioInspector({
                   className="w-full flex items-center justify-between py-1 text-[11.5px] text-[var(--sp-text-secondary)] hover:text-[var(--sp-text-primary)] cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">
-                    <span>编号大小与位置微调</span>
+                    <span>{t('inspector.serialTune')}</span>
                     {hasCustomSerialOffset && (
                       <span className="sp-num text-[10.5px] text-[var(--sp-accent)]">
-                        已调整
+                        {t('inspector.adjusted')}
                       </span>
                     )}
                   </span>
@@ -1203,7 +1390,7 @@ export const StudioInspector = memo(function StudioInspector({
                 {showSerialPad && (
                   <div className="pt-1.5">
                     <PositionScalePad
-                      title="编号偏移与缩放"
+                      title={t('inspector.serialPadTitle')}
                       offsetX={card.cardNumberOffsetX ?? 0}
                       offsetY={card.cardNumberOffsetY ?? 0}
                       scale={card.cardNumberScale ?? 1}
@@ -1241,21 +1428,21 @@ export const StudioInspector = memo(function StudioInspector({
               {isChara && (
                 <div className="space-y-1.5 pt-0.5">
                   <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                    <span className="font-medium text-[var(--sp-text-secondary)]">
-                      角色特征（最多 3 个）
+                    <span className="font-medium text-[var(--sp-text-secondary)] truncate">
+                      {t('inspector.traitsTitle')}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       {card.traits.length < 3 && (
                         <div
-                          className="sp-segmented grid-cols-2 h-[22px] w-[108px]"
+                          className="sp-segmented grid-cols-2 h-[22px] min-w-[116px]"
                           role="group"
-                          aria-label="特征格布局"
-                          title="1–2 个特征时可选等宽或长第2特征格布局"
+                          aria-label={t('inspector.traitLayoutLabel')}
+                          title={t('inspector.traitLayoutTitle')}
                         >
                           {(
                             [
-                              { value: 'regular', label: '等宽' },
-                              { value: 'long-second', label: '长第2格' },
+                              { value: 'regular', label: t('inspector.traitLayoutRegular') },
+                              { value: 'long-second', label: t('inspector.traitLayoutLongSecond') },
                             ] as const
                           ).map((opt) => (
                             <button
@@ -1268,7 +1455,7 @@ export const StudioInspector = memo(function StudioInspector({
                                     opt.value === 'long-second' ? 'long-second' : undefined,
                                 })
                               }
-                              className="sp-segmented-item text-[10.5px]"
+                              className="sp-segmented-item text-[10px] px-1.5 truncate"
                             >
                               {opt.label}
                             </button>
@@ -1288,10 +1475,10 @@ export const StudioInspector = memo(function StudioInspector({
                           key={`${trait}-${idx}`}
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11.5px] font-medium bg-[var(--sp-accent-soft)] text-[var(--sp-accent)]"
                         >
-                          <span>《{trait}》</span>
+                          <span>{t('ws.traitWrap', { trait })}</span>
                           <button
                             type="button"
-                            aria-label={`移除特征 ${trait}`}
+                            aria-label={t('inspector.removeTrait', { trait })}
                             onClick={() => removeTrait(idx)}
                             className="hover:opacity-75 cursor-pointer"
                           >
@@ -1315,7 +1502,7 @@ export const StudioInspector = memo(function StudioInspector({
                             addTrait();
                           }
                         }}
-                        placeholder="输入特征后回车添加..."
+                        placeholder={t('inspector.traitPlaceholder')}
                         className="sp-input flex-1 h-[30px] px-2.5 text-[12px]"
                       />
                       <button
@@ -1323,7 +1510,7 @@ export const StudioInspector = memo(function StudioInspector({
                         onClick={addTrait}
                         className="sp-btn h-[30px] px-3 text-[12px]"
                       >
-                        添加
+                        {t('common.add')}
                       </button>
                     </div>
                   )}
@@ -1331,7 +1518,9 @@ export const StudioInspector = memo(function StudioInspector({
                   {presetTraits.length > 0 && (
                     <div className="pt-1 space-y-1">
                       <div className="text-[10.5px] text-[var(--sp-text-muted)]">
-                        系列特征{presetName ? ` · ${presetName}` : ''}（点击选用）
+                        {t('inspector.seriesTraitsClickHint', {
+                          suffix: presetName ? ` · ${presetName}` : '',
+                        })}
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {presetTraits.map((trait) => {
@@ -1355,7 +1544,7 @@ export const StudioInspector = memo(function StudioInspector({
                               {selected && (
                                 <Check className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                               )}
-                              <span>《{trait}》</span>
+                              <span>{t('ws.traitWrap', { trait })}</span>
                             </button>
                           );
                         })}
@@ -1373,20 +1562,20 @@ export const StudioInspector = memo(function StudioInspector({
                   htmlFor="ws-effect-text"
                   className="text-[11.5px] font-medium text-[var(--sp-text-secondary)] shrink-0"
                 >
-                  简中效果文本
+                  {t('inspector.effectText')}
                 </label>
                 <div className="flex items-center gap-1">
                   {!isClimax && (
                     <div
-                      className="sp-segmented grid-cols-2 h-[24px] w-[78px]"
+                      className="sp-segmented grid-cols-2 h-[24px] min-w-[96px]"
                       role="group"
-                      aria-label="效果栏位置"
-                      title="切换效果栏位于卡面底部或顶部"
+                      aria-label={t('inspector.effectBoxPositionLabel')}
+                      title={t('inspector.effectBoxPositionTitle')}
                     >
                       {(
                         [
-                          { value: 'bottom', label: '底部' },
-                          { value: 'top', label: '顶部' },
+                          { value: 'bottom', label: t('inspector.posBottom') },
+                          { value: 'top', label: t('inspector.posTop') },
                         ] as const
                       ).map((pos) => (
                         <button
@@ -1398,7 +1587,7 @@ export const StudioInspector = memo(function StudioInspector({
                               effectBoxPosition: pos.value === 'top' ? 'top' : undefined,
                             })
                           }
-                          className="sp-segmented-item text-[10.5px]"
+                          className="sp-segmented-item text-[10.5px] px-1.5"
                         >
                           {pos.label}
                         </button>
@@ -1409,8 +1598,8 @@ export const StudioInspector = memo(function StudioInspector({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={toggleRedSelection}
-                    aria-label="将选中文字设为红色"
-                    title="将选中文字设为红色（[红:文字]）"
+                    aria-label={t('inspector.redTextLabel')}
+                    title={t('inspector.redTextTitle')}
                     className="sp-btn h-[24px] px-1.5 text-[11px] inline-flex items-center gap-1"
                   >
                     <span
@@ -1418,29 +1607,30 @@ export const StudioInspector = memo(function StudioInspector({
                       aria-hidden="true"
                     />
                     <span className="text-[#dc2626] dark:text-[#f87171] font-semibold">
-                      红色
+                      {t('inspector.redText')}
                     </span>
                   </button>
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={toggleBoldSelection}
-                    aria-label="加粗选中文字"
-                    title="加粗选中文字（Ctrl+B）"
+                    aria-label={t('inspector.boldTextLabel')}
+                    title={t('inspector.boldTextTitle')}
                     className="sp-btn h-[24px] px-1.5 text-[11px] inline-flex items-center gap-1"
                   >
                     <Bold className="w-3 h-3" aria-hidden="true" />
-                    <span>加粗</span>
+                    <span>{t('inspector.boldText')}</span>
                   </button>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-1 p-2 rounded-[8px] bg-[var(--sp-surface-subtle)] border border-[var(--sp-border)]">
-                {SHORTCODE_GROUPS.map((item) => (
+                {shortcodeGroups.map((item) => (
                   <button
                     key={item.code}
                     type="button"
                     aria-label={item.label}
+                    title={item.label}
                     onClick={() =>
                       insertShortcodeAtCursor(
                         item.code,
@@ -1450,7 +1640,7 @@ export const StudioInspector = memo(function StudioInspector({
                     }
                     className="h-[28px] px-1.5 rounded-[6px] bg-[var(--sp-surface)] border border-[var(--sp-border-strong)] shadow-[0_1px_1px_rgba(0,0,0,0.04)] hover:border-[var(--sp-accent)] transition-colors cursor-pointer inline-flex items-center justify-center"
                   >
-                    <CnSymbolIcon token={item.token} size={15} />
+                    <CnSymbolIcon token={item.token} size={15} language={cardLanguage} />
                   </button>
                 ))}
               </div>
@@ -1476,20 +1666,22 @@ export const StudioInspector = memo(function StudioInspector({
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                    台词栏
+                    {t('inspector.flavorBar')}
                   </span>
                   <div className="flex items-center gap-1.5">
                     {card.showFlavorText && (
-                      <div className="sp-segmented grid-cols-2 h-[24px] w-[88px]">
+                      <div className="sp-segmented grid-cols-2 h-[24px] min-w-[96px]">
                         {(['white', 'black'] as const).map((styleMode) => (
                           <button
                             key={styleMode}
                             type="button"
                             aria-pressed={(card.flavorStyle ?? 'white') === styleMode}
                             onClick={() => onChange({ flavorStyle: styleMode })}
-                            className="sp-segmented-item text-[10.5px]"
+                            className="sp-segmented-item text-[10.5px] px-1.5"
                           >
-                            {styleMode === 'white' ? '白底' : '黑底'}
+                            {styleMode === 'white'
+                              ? t('inspector.flavorWhite')
+                              : t('inspector.flavorBlack')}
                           </button>
                         ))}
                       </div>
@@ -1506,7 +1698,7 @@ export const StudioInspector = memo(function StudioInspector({
                           : 'bg-[var(--sp-surface)] border-[var(--sp-border-strong)] text-[var(--sp-text-muted)]'
                       }`}
                     >
-                      {card.showFlavorText ? '显示' : '隐藏'}
+                      {card.showFlavorText ? t('common.show') : t('common.hide')}
                     </button>
                   </div>
                 </div>
@@ -1516,7 +1708,7 @@ export const StudioInspector = memo(function StudioInspector({
                     rows={2}
                     value={card.flavorText ?? ''}
                     onChange={(e) => onChange({ flavorText: e.target.value })}
-                    placeholder="输入台词（支持换行）..."
+                    placeholder={t('inspector.flavorPlaceholder')}
                     className="sp-input w-full px-2.5 py-1.5 text-[12px] leading-snug resize-y"
                   />
                 )}
@@ -1528,7 +1720,7 @@ export const StudioInspector = memo(function StudioInspector({
                     htmlFor="ws-copyright"
                     className="block text-[11.5px] font-medium text-[var(--sp-text-secondary)]"
                   >
-                    底部版权文字
+                    {t('inspector.copyright')}
                   </label>
                   <input
                     id="ws-copyright"
@@ -1544,14 +1736,14 @@ export const StudioInspector = memo(function StudioInspector({
                     htmlFor="ws-illustrator"
                     className="block text-[11.5px] font-medium text-[var(--sp-text-secondary)]"
                   >
-                    画师 (illust.)
+                    {t('inspector.illustrator')}
                   </label>
                   <input
                     id="ws-illustrator"
                     type="text"
                     value={card.illustrator ?? ''}
                     onChange={(e) => onChange({ illustrator: e.target.value })}
-                    placeholder="画师名"
+                    placeholder={t('inspector.illustratorPlaceholder')}
                     className="sp-input w-full h-[30px] px-2.5 text-[11.5px]"
                   />
                 </div>
@@ -1560,10 +1752,10 @@ export const StudioInspector = memo(function StudioInspector({
               {card.foilMode !== 'none' && (
                 <div className="pt-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                    <span className="font-medium text-[var(--sp-text-secondary)]">
-                      SSP 版权框长度
+                    <span className="font-medium text-[var(--sp-text-secondary)] truncate">
+                      {t('sidebar.spCopyrightWidth')}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span className="sp-num text-[11px] text-[var(--sp-text-primary)]">
                         {card.spCopyrightWidth ?? (isClimax ? 510 : SP_COPYRIGHT_WIDTH_DEFAULT)}px
                       </span>
@@ -1580,9 +1772,9 @@ export const StudioInspector = memo(function StudioInspector({
                           onChange({ spCopyrightWidth: estimateSpCopyrightWidth(line) });
                         }}
                         className="sp-btn h-[22px] px-1.5 text-[10.5px] disabled:opacity-40"
-                        title="按当前版权文字长度自动贴合 SSP 版权框"
+                        title={t('inspector.spCopyrightFitTitle')}
                       >
-                        贴合文字
+                        {t('sidebar.fitText')}
                       </button>
                       {card.spCopyrightWidth !== undefined && (
                         <button
@@ -1590,14 +1782,14 @@ export const StudioInspector = memo(function StudioInspector({
                           onClick={() => onChange({ spCopyrightWidth: undefined })}
                           className="text-[10.5px] text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] cursor-pointer"
                         >
-                          重置
+                          {t('common.reset')}
                         </button>
                       )}
                     </div>
                   </div>
                   <input
                     type="range"
-                    aria-label="SSP 版权框长度"
+                    aria-label={t('sidebar.spCopyrightWidth')}
                     min={SP_COPYRIGHT_WIDTH_MIN}
                     max={isClimax ? 580 : SP_COPYRIGHT_WIDTH_MAX}
                     step={2}
@@ -1625,10 +1817,10 @@ export const StudioInspector = memo(function StudioInspector({
             <section className="px-4 py-3.5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                  背景立绘
+                  {t('inspector.artwork')}
                 </span>
                 <span className="text-[10.5px] text-[var(--sp-text-muted)]">
-                  支持拖拽 / Ctrl+V
+                  {t('inspector.artworkDropHint')}
                 </span>
               </div>
 
@@ -1649,10 +1841,10 @@ export const StudioInspector = memo(function StudioInspector({
                 <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {uploadingArt
-                    ? '正在处理立绘...'
+                    ? t('inspector.artworkProcessing')
                     : hasArtwork
-                      ? '更换背景立绘'
-                      : '导入背景立绘'}
+                      ? t('inspector.changeArtwork')
+                      : t('inspector.importArtwork')}
                 </span>
               </button>
 
@@ -1664,8 +1856,8 @@ export const StudioInspector = memo(function StudioInspector({
                       onClick={onOpenCropModal}
                       className="sp-btn h-[28px] px-2 text-[11.5px] flex items-center justify-center gap-1"
                     >
-                      <Crop className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>自由裁切</span>
+                      <Crop className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('inspector.freeCrop')}</span>
                     </button>
                     <button
                       type="button"
@@ -1677,23 +1869,23 @@ export const StudioInspector = memo(function StudioInspector({
                           : 'bg-[var(--sp-surface)] border-[var(--sp-border-strong)] text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)]'
                       }`}
                     >
-                      <FlipHorizontal2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>镜像</span>
+                      <FlipHorizontal2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('inspector.mirror')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={onResetArtwork}
                       className="sp-btn h-[28px] px-2 text-[11.5px] flex items-center justify-center gap-1"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>重置</span>
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('common.reset')}</span>
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-0.5 text-[11px] text-[var(--sp-text-secondary)]">
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>水平 X</span>
+                        <span>{t('inspector.posX')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {Math.round(card.artwork.x)}px
                         </span>
@@ -1712,7 +1904,7 @@ export const StudioInspector = memo(function StudioInspector({
                     </label>
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>垂直 Y</span>
+                        <span>{t('inspector.posY')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {Math.round(card.artwork.y)}px
                         </span>
@@ -1731,7 +1923,7 @@ export const StudioInspector = memo(function StudioInspector({
                     </label>
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>缩放</span>
+                        <span>{t('inspector.scale')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {card.artwork.scale.toFixed(2)}×
                         </span>
@@ -1750,7 +1942,7 @@ export const StudioInspector = memo(function StudioInspector({
                     </label>
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>旋转</span>
+                        <span>{t('inspector.rotation')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {Math.round(card.artwork.rotation)}°
                         </span>
@@ -1776,7 +1968,7 @@ export const StudioInspector = memo(function StudioInspector({
             <section className="px-4 py-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                  右下角系列 Logo
+                  {t('inspector.cornerLogo')}
                 </span>
                 {card.logoUrl && (
                   <button
@@ -1784,7 +1976,7 @@ export const StudioInspector = memo(function StudioInspector({
                     onClick={() => onChange({ logoUrl: undefined })}
                     className="text-[11px] font-medium text-[var(--sp-danger)] hover:underline cursor-pointer"
                   >
-                    清除 Logo
+                    {t('inspector.clearLogo')}
                   </button>
                 )}
               </div>
@@ -1806,16 +1998,16 @@ export const StudioInspector = memo(function StudioInspector({
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {uploadingLogo
-                    ? '正在上传 Logo...'
+                    ? t('inspector.uploadingLogo')
                     : card.logoUrl
-                      ? '更换系列 Logo（透明 PNG）'
-                      : '添加系列 Logo（透明 PNG）'}
+                      ? t('inspector.changeLogo')
+                      : t('inspector.addLogo')}
                 </span>
               </button>
 
               {card.logoUrl && (
                 <PositionScalePad
-                  title="Logo 位置与大小"
+                  title={t('inspector.logoPadTitle')}
                   offsetX={card.logoOffsetX ?? 0}
                   offsetY={card.logoOffsetY ?? 0}
                   scale={card.logoScale ?? 1}
@@ -1846,20 +2038,24 @@ export const StudioInspector = memo(function StudioInspector({
                   }
                 >
                   {isClimax && (
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--sp-border)] text-[11px]">
-                      <span className="text-[var(--sp-text-secondary)]">
-                        高潮卡位置
+                    <div className="flex items-center justify-between pt-2 border-t border-[var(--sp-border)] text-[11px] gap-2">
+                      <span className="text-[var(--sp-text-secondary)] shrink-0">
+                        {t('inspector.cxCardLogoPosition')}
                       </span>
-                      <div className="sp-segmented grid-cols-3 h-[24px] w-[166px]">
+                      <div className="sp-segmented grid-cols-3 h-[24px] flex-1 max-w-[172px]">
                         {(['right', 'left', 'top-right'] as const).map((pos) => (
                           <button
                             key={pos}
                             type="button"
                             aria-pressed={(card.cxLogoPosition ?? 'right') === pos}
                             onClick={() => onChange({ cxLogoPosition: pos })}
-                            className="sp-segmented-item text-[10.5px]"
+                            className="sp-segmented-item text-[10.5px] px-1 truncate"
                           >
-                            {pos === 'right' ? '右下' : pos === 'left' ? '左下' : '右上'}
+                            {pos === 'right'
+                              ? t('sidebar.posBottomRight')
+                              : pos === 'left'
+                                ? t('sidebar.posBottomLeft')
+                                : t('sidebar.posTopRight')}
                           </button>
                         ))}
                       </div>
@@ -1874,7 +2070,7 @@ export const StudioInspector = memo(function StudioInspector({
               <div className="flex items-center justify-between">
                 <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)] inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
-                  SSP 签名叠加
+                  {t('inspector.sspSignature')}
                 </span>
                 <button
                   type="button"
@@ -1886,7 +2082,7 @@ export const StudioInspector = memo(function StudioInspector({
                       : 'bg-[var(--sp-surface)] border-[var(--sp-border-strong)] text-[var(--sp-text-muted)]'
                   }`}
                 >
-                  {signature.enabled ? '已开启' : '未开启'}
+                  {signature.enabled ? t('common.enabled') : t('common.disabled')}
                 </button>
               </div>
 
@@ -1906,7 +2102,7 @@ export const StudioInspector = memo(function StudioInspector({
                       className="sp-btn flex-1 h-[30px] px-2.5 text-[11.5px] flex items-center justify-center gap-1.5"
                     >
                       <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>上传透明签名 PNG</span>
+                      <span>{t('inspector.uploadSignature')}</span>
                     </button>
                     {signature.imageUrl && (
                       <button
@@ -1914,7 +2110,7 @@ export const StudioInspector = memo(function StudioInspector({
                         onClick={() => updateSignature({ imageUrl: undefined })}
                         className="text-[11.5px] font-medium text-[var(--sp-danger)] hover:underline px-1.5 cursor-pointer"
                       >
-                        清除图
+                        {t('inspector.clearImage')}
                       </button>
                     )}
                   </div>
@@ -1923,7 +2119,7 @@ export const StudioInspector = memo(function StudioInspector({
                     type="text"
                     value={signature.text ?? ''}
                     onChange={(e) => updateSignature({ text: e.target.value })}
-                    placeholder="或输入自定义签名文字..."
+                    placeholder={t('inspector.signatureTextPlaceholder')}
                     className="sp-input w-full h-[30px] px-2.5 text-[12px]"
                   />
 
@@ -1936,7 +2132,7 @@ export const StudioInspector = memo(function StudioInspector({
                         onClick={() => updateSignature({ finish: f.value })}
                         className="sp-segmented-item text-[11.5px]"
                       >
-                        {f.label}
+                        {t(f.labelKey)}
                       </button>
                     ))}
                   </div>
@@ -1944,7 +2140,7 @@ export const StudioInspector = memo(function StudioInspector({
                   <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-[var(--sp-text-secondary)]">
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>X 位置</span>
+                        <span>{t('inspector.sigPosX')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {signature.x}%
                         </span>
@@ -1962,7 +2158,7 @@ export const StudioInspector = memo(function StudioInspector({
                     </label>
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>Y 位置</span>
+                        <span>{t('inspector.sigPosY')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {signature.y}%
                         </span>
@@ -1980,7 +2176,7 @@ export const StudioInspector = memo(function StudioInspector({
                     </label>
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>缩放</span>
+                        <span>{t('inspector.scale')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {signature.scale.toFixed(2)}×
                         </span>
@@ -1999,7 +2195,7 @@ export const StudioInspector = memo(function StudioInspector({
                     </label>
                     <label className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>旋转</span>
+                        <span>{t('inspector.rotation')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {signature.rotation}°
                         </span>
@@ -2017,7 +2213,7 @@ export const StudioInspector = memo(function StudioInspector({
                     </label>
                     <label className="col-span-2 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span>不透明度</span>
+                        <span>{t('inspector.opacity')}</span>
                         <span className="sp-num text-[var(--sp-text-primary)]">
                           {Math.round(signature.opacity * 100)}%
                         </span>

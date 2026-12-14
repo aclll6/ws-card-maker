@@ -8,6 +8,7 @@ import {
   Filter,
   Layers,
   LayoutGrid,
+  Play,
   Plus,
   RotateCcw,
   Search,
@@ -15,12 +16,16 @@ import {
   X,
 } from 'lucide-react';
 import {
+  lazy,
   memo,
+  Suspense,
   useEffect,
   useMemo,
   useState,
+  type ComponentType,
   type DragEvent,
 } from 'react';
+import { getLocaleCode, useI18n, type TranslationKey } from '../../i18n';
 import type {
   CardColor,
   CardType,
@@ -51,6 +56,8 @@ export interface DeckBuilderWorkspaceProps {
   cards: WSCardData[];
   presets: WSSetPreset[];
   activeDeck: WSDeck | null;
+  playtestOpen: boolean;
+  onPlaytestOpenChange: (open: boolean) => void;
   onCreateDeck: () => void;
   onAddCardToDeck: (cardId: string) => void;
   onRemoveCardFromDeck: (cardId: string) => void;
@@ -60,42 +67,59 @@ export interface DeckBuilderWorkspaceProps {
   onUpdateCard: (cardId: string, patch: Partial<WSCardData>) => void;
 }
 
-const COLOR_META: { value: CardColor; label: string; hex: string }[] = [
-  { value: 'yellow', label: '黄', hex: '#eab308' },
-  { value: 'green', label: '绿', hex: '#22c55e' },
-  { value: 'red', label: '红', hex: '#ef4444' },
-  { value: 'blue', label: '蓝', hex: '#3b82f6' },
+const COLOR_META: { value: CardColor; labelKey: TranslationKey; hex: string }[] = [
+  { value: 'yellow', labelKey: 'ws.color.yellow', hex: '#eab308' },
+  { value: 'green', labelKey: 'ws.color.green', hex: '#22c55e' },
+  { value: 'red', labelKey: 'ws.color.red', hex: '#ef4444' },
+  { value: 'blue', labelKey: 'ws.color.blue', hex: '#3b82f6' },
 ];
 
-const TRIGGER_META: { value: TriggerType; label: string; icon: string }[] = [
-  { value: 'soul', label: '魂', icon: 'soul.png' },
-  { value: 'door', label: '回归', icon: 'door.png' },
-  { value: 'gate', label: '门', icon: 'gate.png' },
-  { value: 'book', label: '抽取', icon: 'book.png' },
-  { value: 'bag', label: '储备', icon: 'goldbag.png' },
-  { value: 'wind', label: '返回', icon: 'bounce.png' },
-  { value: 'shot', label: '射击', icon: 'shot.png' },
-  { value: 'treasure', label: '宝物', icon: 'goldbar.png' },
-  { value: 'standby', label: '待机', icon: 'standby.png' },
-  { value: 'choice', label: '选择', icon: 'choice.png' },
-  { value: 'chance', label: '机会', icon: 'chance.png' },
-  { value: 'discovery', label: '探索', icon: 'discover.png' },
-  { value: 'focus', label: '焦点', icon: 'focus.png' },
-  { value: 'recover', label: '恢复', icon: 'recover.png' },
+const TRIGGER_META: { value: TriggerType; labelKey: TranslationKey; icon: string }[] = [
+  { value: 'soul', labelKey: 'ws.trigger.soul', icon: 'soul.png' },
+  { value: 'door', labelKey: 'ws.trigger.door', icon: 'door.png' },
+  { value: 'gate', labelKey: 'ws.trigger.gate', icon: 'gate.png' },
+  { value: 'book', labelKey: 'ws.trigger.book', icon: 'book.png' },
+  { value: 'bag', labelKey: 'ws.trigger.bag', icon: 'goldbag.png' },
+  { value: 'wind', labelKey: 'ws.trigger.wind', icon: 'bounce.png' },
+  { value: 'shot', labelKey: 'ws.trigger.shot', icon: 'shot.png' },
+  { value: 'treasure', labelKey: 'ws.trigger.treasure', icon: 'goldbar.png' },
+  { value: 'standby', labelKey: 'ws.trigger.standby', icon: 'standby.png' },
+  { value: 'choice', labelKey: 'ws.trigger.choice', icon: 'choice.png' },
+  { value: 'chance', labelKey: 'ws.trigger.chance', icon: 'chance.png' },
+  { value: 'discovery', labelKey: 'ws.trigger.discovery', icon: 'discover.png' },
+  { value: 'focus', labelKey: 'ws.trigger.focus', icon: 'focus.png' },
+  { value: 'recover', labelKey: 'ws.trigger.recover', icon: 'recover.png' },
 ];
 
-const CARD_TYPE_LABELS: Record<CardType, string> = {
-  CH: '角色',
-  EV: '事件',
-  CX: '高潮',
+const CARD_TYPE_LABEL_KEYS: Record<CardType, TranslationKey> = {
+  CH: 'ws.cardType.CH',
+  EV: 'ws.cardType.EV',
+  CX: 'ws.cardType.CX',
 };
 
 type DeckViewMode = 'expanded' | 'stacked';
+
+interface LazyPlaytestWorkspaceProps {
+  cards: WSCardData[];
+  activeDeck: WSDeck;
+  onExit: () => void;
+  onEditCardInMaker: (cardId: string) => void;
+}
+
+const playtestModules = import.meta.glob<{
+  PlaytestWorkspace: ComponentType<LazyPlaytestWorkspaceProps>;
+}>('../playtest/PlaytestWorkspace.tsx');
+const playtestLoader = Object.values(playtestModules)[0] ?? null;
+const LazyPlaytestWorkspace = playtestLoader
+  ? lazy(() => playtestLoader().then((m) => ({ default: m.PlaytestWorkspace })))
+  : null;
 
 export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
   cards,
   presets,
   activeDeck,
+  playtestOpen,
+  onPlaytestOpenChange,
   onCreateDeck,
   onAddCardToDeck,
   onRemoveCardFromDeck,
@@ -104,6 +128,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
   onEditCardInMaker,
   onUpdateCard,
 }: DeckBuilderWorkspaceProps) {
+  const { lang, t } = useI18n();
   const cardsById = useMemo(() => buildCardMap(cards), [cards]);
 
   // Left detail pane pinned card
@@ -195,8 +220,8 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
         if (clean) set.add(clean);
       }
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-CN'));
-  }, [cards, presets, seriesFilter]);
+    return Array.from(set).sort((a, b) => a.localeCompare(b, getLocaleCode(lang)));
+  }, [cards, presets, seriesFilter, lang]);
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
@@ -355,16 +380,46 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
   const climaxDiff = validation.climaxCount - WS_DECK_REQUIRED_CLIMAX;
   const climaxStatusText =
     climaxDiff === 0
-      ? `高潮 ${validation.climaxCount}/${WS_DECK_REQUIRED_CLIMAX}`
+      ? t('deck.climaxStatusExact', {
+          count: validation.climaxCount,
+          target: WS_DECK_REQUIRED_CLIMAX,
+        })
       : climaxDiff < 0
-        ? `高潮 ${validation.climaxCount}/${WS_DECK_REQUIRED_CLIMAX}（缺 ${-climaxDiff}）`
-        : `高潮 ${validation.climaxCount}/${WS_DECK_REQUIRED_CLIMAX}（超 ${climaxDiff}）`;
+        ? t('deck.climaxStatusMissing', {
+            count: validation.climaxCount,
+            target: WS_DECK_REQUIRED_CLIMAX,
+            diff: -climaxDiff,
+          })
+        : t('deck.climaxStatusOver', {
+            count: validation.climaxCount,
+            target: WS_DECK_REQUIRED_CLIMAX,
+            diff: climaxDiff,
+          });
+
+  if (playtestOpen && LazyPlaytestWorkspace && activeDeck && validation.totalCount >= 5) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex-1 flex items-center justify-center text-[12.5px] text-[var(--sp-text-muted)]">
+            {t('deck.loadingPlaytest')}
+          </div>
+        }
+      >
+        <LazyPlaytestWorkspace
+          cards={cards}
+          activeDeck={activeDeck}
+          onExit={() => onPlaytestOpenChange(false)}
+          onEditCardInMaker={onEditCardInMaker}
+        />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="flex-1 min-h-0 flex overflow-hidden select-none">
       {/* LEFT PANE: Inspected Card Detail Preview */}
       <aside
-        aria-label="卡片详情预览"
+        aria-label={t('deck.detailPaneLabel')}
         className="sp-sidebar w-[308px] shrink-0 h-full border-r border-[var(--sp-border)] flex flex-col overflow-hidden"
       >
         {inspectedCard ? (
@@ -390,34 +445,43 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="text-[14px] font-semibold text-[var(--sp-text-primary)] leading-snug break-words">
-                    {inspectedCard.name || '未命名卡片'}
+                    {inspectedCard.name || t('common.unnamedCard')}
                   </h2>
                   <p className="sp-num text-[11px] text-[var(--sp-text-muted)] mt-0.5">
-                    {inspectedCard.cardNumber || '无编号'} · {inspectedCard.rarity || '-'}
+                    {inspectedCard.cardNumber || t('common.noCardNumber')} · {inspectedCard.rarity || '-'}
                   </p>
                 </div>
                 {activeDeck && (
                   <span className="sp-num shrink-0 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-[var(--sp-accent-soft)] text-[var(--sp-accent)]">
-                    已投入{inspectedCountInDeck}枚
+                    {t('deck.copiesInDeck', { count: inspectedCountInDeck })}
                   </span>
                 )}
               </div>
 
               <div className="flex flex-wrap gap-1 text-[11px]">
                 <span className="px-1.5 py-0.5 rounded-[5px] bg-[var(--sp-surface-subtle)] text-[var(--sp-text-secondary)] font-medium">
-                  {CARD_TYPE_LABELS[inspectedCard.cardType]}
+                  {t(CARD_TYPE_LABEL_KEYS[inspectedCard.cardType])}
                 </span>
                 <span className="px-1.5 py-0.5 rounded-[5px] bg-[var(--sp-surface-subtle)] text-[var(--sp-text-secondary)]">
-                  {COLOR_META.find((c) => c.value === inspectedCard.color)?.label}
+                  {t(
+                    COLOR_META.find((c) => c.value === inspectedCard.color)?.labelKey ??
+                      'ws.color.blue',
+                  )}
                 </span>
                 {inspectedCard.cardType !== 'CX' && (
                   <>
                     <span className="sp-num px-1.5 py-0.5 rounded-[5px] bg-[var(--sp-surface-subtle)] text-[var(--sp-text-secondary)]">
-                      Lv.{inspectedCard.level} / 费 {inspectedCard.cost}
+                      {t('deck.lvCost', {
+                        level: inspectedCard.level,
+                        cost: inspectedCard.cost,
+                      })}
                     </span>
                     {inspectedCard.cardType === 'CH' && (
                       <span className="sp-num px-1.5 py-0.5 rounded-[5px] bg-[var(--sp-surface-subtle)] text-[var(--sp-text-secondary)]">
-                        {inspectedCard.power} · {inspectedCard.soul}魂
+                        {t('deck.powerSoul', {
+                          power: inspectedCard.power,
+                          soul: inspectedCard.soul,
+                        })}
                       </span>
                     )}
                   </>
@@ -426,12 +490,12 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
 
               {inspectedCard.cardType === 'CH' && inspectedCard.traits.length > 0 && (
                 <div className="flex flex-wrap gap-1">
-                  {inspectedCard.traits.map((t, i) => (
+                  {inspectedCard.traits.map((trait, i) => (
                     <span
-                      key={`${t}-${i}`}
+                      key={`${trait}-${i}`}
                       className="px-1.5 py-0.5 rounded-[5px] text-[11px] bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text-secondary)]"
                     >
-                      《{t}》
+                      {t('ws.traitWrap', { trait })}
                     </span>
                   ))}
                 </div>
@@ -463,8 +527,8 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                   onClick={() => onEditCardInMaker(inspectedCard.id)}
                   className="sp-btn flex-1 h-[30px] px-2.5 text-[12px] inline-flex items-center justify-center gap-1.5"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-[var(--sp-accent)]" aria-hidden="true" />
-                  <span>在制卡器中编辑</span>
+                  <Edit3 className="w-3.5 h-3.5 text-[var(--sp-accent)] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t('deck.editInMaker')}</span>
                 </button>
               </div>
             </div>
@@ -483,10 +547,12 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                   ) : (
                     <ChevronRight className="w-3 h-3" aria-hidden="true" />
                   )}
-                  <span>高级规则</span>
+                  <span>{t('deck.advancedRules')}</span>
                 </span>
                 {inspectedCard.ignoreCopyLimit && (
-                  <span className="text-[10px] text-[var(--sp-accent)]">已开启</span>
+                  <span className="text-[10px] text-[var(--sp-accent)]">
+                    {t('common.enabled')}
+                  </span>
                 )}
               </button>
 
@@ -503,9 +569,9 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                     className="mt-0.5 shrink-0 cursor-pointer"
                   />
                   <span className="text-[11px] leading-relaxed text-[var(--sp-text-secondary)]">
-                    允许超过 4 张同名限制
+                    {t('deck.ignoreCopyLimit')}
                     <span className="block text-[10px] text-[var(--sp-text-muted)]">
-                      仅用于卡面自带“可投入任意张同名卡”的特殊效果卡
+                      {t('deck.ignoreCopyLimitDesc')}
                     </span>
                   </span>
                 </label>
@@ -514,14 +580,14 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
           </div>
         ) : (
           <div className="flex-1 flex items-center justify-center p-6 text-center text-[12px] text-[var(--sp-text-muted)]">
-            点击任意卡片查看高清卡面与效果详情
+            {t('deck.emptyPreviewHint')}
           </div>
         )}
       </aside>
 
       {/* CENTER PANE: 50-Card Deck Canvas + WS Rule Analytics */}
       <section
-        aria-label="卡组构筑主区"
+        aria-label={t('deck.mainPaneLabel')}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('application/x-ws-deck-card')) {
             e.preventDefault();
@@ -541,10 +607,10 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
             </div>
             <div className="space-y-1 max-w-[340px]">
               <h2 className="text-[15px] font-semibold text-[var(--sp-text-primary)]">
-                开始构筑你的 WS 卡组
+                {t('deck.emptyStateTitle')}
               </h2>
               <p className="text-[12px] text-[var(--sp-text-muted)] leading-relaxed">
-                从右侧自制卡池挑选 50 张卡片（含 8 张高潮卡），实时查看等级曲线与颜色比例，并单独导出当前卡组。
+                {t('deck.emptyStateDesc')}
               </p>
             </div>
             <button
@@ -553,7 +619,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
               className="sp-btn-primary h-[34px] px-4 text-[12.5px] inline-flex items-center gap-1.5 mt-1"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>新建第一套卡组</span>
+              <span>{t('deck.createFirstDeck')}</span>
             </button>
           </div>
         ) : (
@@ -596,13 +662,33 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                   </span>
 
                   <span className="text-[11.5px] text-[var(--sp-text-muted)] sp-num">
-                    角色 {validation.typeCounts.CH} · 事件 {validation.typeCounts.EV} · 高潮{' '}
-                    {validation.typeCounts.CX}
+                    {t('deck.typeBreakdown', {
+                      ch: validation.typeCounts.CH,
+                      ev: validation.typeCounts.EV,
+                      cx: validation.typeCounts.CX,
+                    })}
                   </span>
                 </div>
 
                 {/* Deck Toolbar Actions */}
                 <div className="flex items-center gap-1.5">
+                  {LazyPlaytestWorkspace && (
+                    <button
+                      type="button"
+                      disabled={validation.totalCount < 5}
+                      onClick={() => onPlaytestOpenChange(true)}
+                      title={
+                        validation.totalCount < 5
+                          ? t('deck.playtestNeed5Title')
+                          : t('deck.playtestEnterTitle')
+                      }
+                      className="sp-btn-primary h-[26px] px-2.5 text-[11px] inline-flex items-center gap-1 disabled:opacity-45"
+                    >
+                      <Play className="w-3 h-3" aria-hidden="true" />
+                      <span>{t('deck.playtestBtn')}</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     disabled={activeDeck.entries.length === 0}
@@ -610,27 +696,27 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                     className="sp-btn h-[26px] px-2 text-[11px] inline-flex items-center gap-1"
                   >
                     <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
-                    <span>自动排序</span>
+                    <span>{t('deck.autoSort')}</span>
                   </button>
 
-                  <div className="sp-segmented grid-cols-2 h-[26px] w-[108px]">
+                  <div className="sp-segmented grid-cols-2 h-[26px] min-w-[112px]">
                     <button
                       type="button"
                       aria-pressed={viewMode === 'expanded'}
                       onClick={() => setViewMode('expanded')}
-                      className="sp-segmented-item text-[10.5px] inline-flex items-center justify-center gap-1"
+                      className="sp-segmented-item text-[10.5px] px-1.5 inline-flex items-center justify-center gap-1"
                     >
-                      <LayoutGrid className="w-3 h-3" aria-hidden="true" />
-                      <span>展开</span>
+                      <LayoutGrid className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>{t('deck.viewExpanded')}</span>
                     </button>
                     <button
                       type="button"
                       aria-pressed={viewMode === 'stacked'}
                       onClick={() => setViewMode('stacked')}
-                      className="sp-segmented-item text-[10.5px] inline-flex items-center justify-center gap-1"
+                      className="sp-segmented-item text-[10.5px] px-1.5 inline-flex items-center justify-center gap-1"
                     >
-                      <Layers className="w-3 h-3" aria-hidden="true" />
-                      <span>堆叠</span>
+                      <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>{t('deck.viewStacked')}</span>
                     </button>
                   </div>
 
@@ -645,26 +731,26 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                           }}
                           className="h-[26px] px-2 rounded-[6px] bg-[var(--sp-danger)] text-white text-[11px] font-semibold cursor-pointer"
                         >
-                          确认清空
+                          {t('deck.confirmClear')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmClear(false)}
                           className="sp-btn h-[26px] px-2 text-[11px]"
                         >
-                          取消
+                          {t('common.cancel')}
                         </button>
                       </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setConfirmClear(true)}
-                        aria-label="清空卡组"
-                        title="清空当前卡组"
+                        aria-label={t('deck.clearDeckLabel')}
+                        title={t('deck.clearDeckTitle')}
                         className="sp-btn h-[26px] px-2 text-[11px] text-[var(--sp-text-secondary)] hover:text-[var(--sp-danger)] inline-flex items-center gap-1"
                       >
                         <Trash2 className="w-3 h-3" aria-hidden="true" />
-                        <span>清空</span>
+                        <span>{t('deck.clear')}</span>
                       </button>
                     ))}
                 </div>
@@ -707,7 +793,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                             width: `${(cnt / validation.totalCount) * 100}%`,
                             backgroundColor: c.hex,
                           }}
-                          title={`${c.label} ${cnt} 张`}
+                          title={t('deck.colorCountTitle', { color: t(c.labelKey), count: cnt })}
                         />
                       );
                     })}
@@ -728,20 +814,23 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                 {/* Trigger Icon Distribution */}
                 {activeTriggerStats.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {activeTriggerStats.map((tm) => (
-                      <span
-                        key={tm.value}
-                        className="sp-num inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-[5px] bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[10.5px] text-[var(--sp-text-secondary)]"
-                        title={`${tm.label} ×${validation.triggerCounts[tm.value]}`}
-                      >
-                        <img
-                          src={`/assets/official-icons/triggers/${tm.icon}`}
-                          alt={tm.label}
-                          className="w-3.5 h-3.5 object-contain"
-                        />
-                        <span>{validation.triggerCounts[tm.value]}</span>
-                      </span>
-                    ))}
+                    {activeTriggerStats.map((tm) => {
+                      const label = t(tm.labelKey);
+                      return (
+                        <span
+                          key={tm.value}
+                          className="sp-num inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-[5px] bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[10.5px] text-[var(--sp-text-secondary)]"
+                          title={`${label} ×${validation.triggerCounts[tm.value]}`}
+                        >
+                          <img
+                            src={`/assets/official-icons/triggers/${tm.icon}`}
+                            alt={label}
+                            className="w-3.5 h-3.5 object-contain"
+                          />
+                          <span>{validation.triggerCounts[tm.value]}</span>
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -751,10 +840,17 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                 <div className="px-2.5 py-1.5 rounded-[7px] bg-[var(--sp-danger-soft)] border border-[var(--sp-danger)]/35 text-[11px] text-[var(--sp-danger)] flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">
-                    同名卡超过 {WS_DEFAULT_COPY_LIMIT} 张上限：
-                    {validation.overLimitGroups
-                      .map((g) => `「${g.displayName}」(${g.count}张)`)
-                      .join('、')}
+                    {t('deck.overLimitBanner', {
+                      max: WS_DEFAULT_COPY_LIMIT,
+                      groups: validation.overLimitGroups
+                        .map((g) =>
+                          t('deck.overLimitGroupItem', {
+                            name: g.displayName,
+                            count: g.count,
+                          }),
+                        )
+                        .join(' / '),
+                    })}
                   </span>
                 </div>
               )}
@@ -765,11 +861,9 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
               {activeDeck.entries.length === 0 ? (
                 <div className="h-full min-h-[260px] rounded-[12px] border-2 border-dashed border-[var(--sp-border-strong)] flex flex-col items-center justify-center gap-1.5 text-center p-6 text-[var(--sp-text-muted)]">
                   <span className="text-[13px] font-medium text-[var(--sp-text-secondary)]">
-                    当前卡组为空（0 / 50）
+                    {t('deck.emptyDeckTitle')}
                   </span>
-                  <span className="text-[11.5px]">
-                    右键单击、双击或拖拽右侧卡池中的自制卡到此处加入卡组
-                  </span>
+                  <span className="text-[11.5px]">{t('deck.emptyDeckHint')}</span>
                 </div>
               ) : (
                 <>
@@ -777,7 +871,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[11.5px]">
                       <span className="font-semibold text-[var(--sp-text-secondary)]">
-                        角色 & 事件
+                        {t('deck.sectionNonClimax')}
                       </span>
                       <span className="sp-num text-[var(--sp-text-muted)]">
                         {validation.nonClimaxCount} / {WS_DECK_TARGET_NON_CLIMAX}
@@ -786,7 +880,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
 
                     {nonClimaxEntries.length === 0 ? (
                       <div className="py-5 rounded-[10px] border border-dashed border-[var(--sp-border-strong)] text-center text-[11.5px] text-[var(--sp-text-muted)]">
-                        尚未投入角色或事件卡
+                        {t('deck.emptyNonClimax')}
                       </div>
                     ) : viewMode === 'expanded' ? (
                       <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(82px,1fr))]">
@@ -836,7 +930,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                   >
                     <div className="flex items-center justify-between text-[11.5px]">
                       <span className="font-semibold text-[var(--sp-text-secondary)]">
-                        高潮卡
+                        {t('deck.sectionClimax')}
                       </span>
                       <span
                         className={`sp-num font-semibold ${
@@ -851,7 +945,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
 
                     {climaxEntries.length === 0 ? (
                       <div className="py-4 rounded-[8px] border border-dashed border-[var(--sp-danger)]/30 text-center text-[11.5px] text-[var(--sp-danger)]">
-                        尚未投入高潮卡
+                        {t('deck.emptyClimax')}
                       </div>
                     ) : viewMode === 'expanded' ? (
                       <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(126px,1fr))]">
@@ -899,7 +993,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
 
       {/* RIGHT PANE: Custom Card Pool Browser & Multi-Dimensional Filters */}
       <aside
-        aria-label="自制卡池浏览器"
+        aria-label={t('deck.poolPaneLabel')}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('application/x-ws-deck-card')) {
             e.preventDefault();
@@ -916,7 +1010,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
         <div className="p-3 border-b border-[var(--sp-border)] space-y-2 shrink-0">
           <div className="flex items-center justify-between text-[11.5px]">
             <span className="font-semibold text-[var(--sp-text-secondary)]">
-              自制卡池
+              {t('deck.poolTitle')}
               <span className="sp-num font-normal text-[var(--sp-text-muted)] ml-1.5">
                 {filteredTotalCount} / {cards.length}
               </span>
@@ -928,7 +1022,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                 className="text-[11px] text-[var(--sp-accent)] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                <span>重置</span>
+                <span>{t('common.reset')}</span>
               </button>
             )}
           </div>
@@ -943,14 +1037,14 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索卡名 / 编号 / 效果 / 特征"
-              aria-label="搜索自制卡池"
+              placeholder={t('deck.poolSearchPlaceholder')}
+              aria-label={t('deck.poolSearchLabel')}
               className="sp-input w-full h-[28px] pl-8 pr-6 text-[12px]"
             />
             {searchQuery && (
               <button
                 type="button"
-                aria-label="清空搜索"
+                aria-label={t('deck.clearSearch')}
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] cursor-pointer"
               >
@@ -962,7 +1056,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
           {/* Series + Card Type */}
           <div className="grid grid-cols-[1fr_144px] gap-1.5">
             <select
-              aria-label="按系列筛选"
+              aria-label={t('deck.filterSeriesLabel')}
               value={seriesFilter}
               onChange={(e) => {
                 setSeriesFilter(e.target.value);
@@ -970,32 +1064,32 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
               }}
               className="sp-input h-[26px] px-2 text-[11.5px] min-w-0"
             >
-              <option value="all">全部系列</option>
+              <option value="all">{t('deck.allSeries')}</option>
               {presets.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-              <option value="__ungrouped__">未归类</option>
+              <option value="__ungrouped__">{t('deck.ungrouped')}</option>
             </select>
 
             <div className="sp-segmented grid-cols-4 h-[26px]">
               {(
                 [
-                  { id: 'all', label: '全' },
-                  { id: 'CH', label: '角' },
-                  { id: 'EV', label: '事' },
-                  { id: 'CX', label: '潮' },
+                  { id: 'all', labelKey: 'ws.cardType.short.all' },
+                  { id: 'CH', labelKey: 'ws.cardType.short.CH' },
+                  { id: 'EV', labelKey: 'ws.cardType.short.EV' },
+                  { id: 'CX', labelKey: 'ws.cardType.short.CX' },
                 ] as const
-              ).map((t) => (
+              ).map((item) => (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
-                  aria-pressed={typeFilter === t.id}
-                  onClick={() => setTypeFilter(t.id)}
+                  aria-pressed={typeFilter === item.id}
+                  onClick={() => setTypeFilter(item.id)}
                   className="sp-segmented-item text-[10.5px]"
                 >
-                  {t.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
@@ -1003,14 +1097,14 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
 
           {/* 4-Color Multi-Toggle + Level 0-3 Multi-Toggle */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5" role="group" aria-label="颜色筛选">
+            <div className="flex items-center gap-1.5" role="group" aria-label={t('deck.filterColorLabel')}>
               {COLOR_META.map((c) => {
                 const active = colorFilter.includes(c.value);
                 return (
                   <button
                     key={c.value}
                     type="button"
-                    aria-label={`筛选${c.label}色`}
+                    aria-label={t('deck.filterColorBtn', { color: t(c.labelKey) })}
                     aria-pressed={active}
                     onClick={() => toggleColor(c.value)}
                     className="w-[20px] h-[20px] rounded-full cursor-pointer transition-transform"
@@ -1027,7 +1121,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
               })}
             </div>
 
-            <div className="flex items-center gap-1" role="group" aria-label="等级筛选">
+            <div className="flex items-center gap-1" role="group" aria-label={t('deck.filterLevelLabel')}>
               {[0, 1, 2, 3].map((lv) => {
                 const active = levelFilter.includes(lv);
                 return (
@@ -1059,7 +1153,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
               }`}
             >
               <Filter className="w-3 h-3" aria-hidden="true" />
-              <span>更多</span>
+              <span>{t('deck.moreFilters')}</span>
             </button>
           </div>
 
@@ -1067,10 +1161,13 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
           {showMoreFilters && (
             <div className="pt-2 border-t border-[var(--sp-border)] space-y-2">
               <div className="space-y-1">
-                <div className="text-[10.5px] text-[var(--sp-text-muted)]">触发标记</div>
+                <div className="text-[10.5px] text-[var(--sp-text-muted)]">
+                  {t('deck.triggerFilter')}
+                </div>
                 <div className="flex flex-wrap gap-1">
                   {TRIGGER_META.map((tm) => {
                     const active = triggerFilter.includes(tm.value);
+                    const label = t(tm.labelKey);
                     return (
                       <button
                         key={tm.value}
@@ -1085,10 +1182,10 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                       >
                         <img
                           src={`/assets/official-icons/triggers/${tm.icon}`}
-                          alt={tm.label}
+                          alt={label}
                           className="w-3 h-3 object-contain"
                         />
-                        <span>{tm.label}</span>
+                        <span>{label}</span>
                       </button>
                     );
                   })}
@@ -1097,7 +1194,9 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
 
               {availableTraits.length > 0 && (
                 <div className="space-y-1">
-                  <div className="text-[10.5px] text-[var(--sp-text-muted)]">特征筛选</div>
+                  <div className="text-[10.5px] text-[var(--sp-text-muted)]">
+                    {t('deck.traitFilter')}
+                  </div>
                   <div className="flex flex-wrap gap-1 max-h-[76px] overflow-y-auto sp-scroll">
                     {availableTraits.map((tr) => {
                       const active = traitFilter === tr;
@@ -1113,7 +1212,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                               : 'bg-[var(--sp-surface)] border-[var(--sp-border)] text-[var(--sp-text-secondary)] hover:border-[var(--sp-border-strong)]'
                           }`}
                         >
-                          《{tr}》
+                          {t('ws.traitWrap', { trait: tr })}
                         </button>
                       );
                     })}
@@ -1128,7 +1227,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
         <div className="flex-1 min-h-0 overflow-y-auto sp-scroll p-2.5 space-y-3">
           {filteredTotalCount === 0 ? (
             <div className="py-12 text-center text-[12px] text-[var(--sp-text-muted)]">
-              没有符合筛选条件的自制卡
+              {t('deck.noPoolMatches')}
             </div>
           ) : (
             <>
@@ -1180,7 +1279,7 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
                 <div className="space-y-1.5">
                   {filteredPortraitPool.length > 0 && (
                     <div className="text-[10.5px] font-medium text-[var(--sp-text-muted)] px-0.5">
-                      高潮卡（{filteredClimaxPool.length}）
+                      {t('deck.poolClimaxHeader', { count: filteredClimaxPool.length })}
                     </div>
                   )}
                   <div className="grid grid-cols-2 gap-2">
@@ -1236,8 +1335,8 @@ export const DeckBuilderWorkspace = memo(function DeckBuilderWorkspace({
 
         {/* Bottom Subtle MD Interaction Hint */}
         <div className="px-3 py-1.5 border-t border-[var(--sp-border)] text-[10.5px] text-[var(--sp-text-muted)] flex items-center justify-between shrink-0">
-          <span>左键预览 · 右键/双击 +1</span>
-          <span>拖出卡组 -1</span>
+          <span>{t('deck.hintLeft')}</span>
+          <span>{t('deck.hintRight')}</span>
         </div>
       </aside>
     </div>

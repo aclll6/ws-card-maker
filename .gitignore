@@ -52,6 +52,11 @@ public/assets/mse/fonts/*
 !public/assets/mse/fonts/opensans-semibold.ttf
 !public/assets/mse/fonts/opensans-bold.ttf
 !public/assets/mse/fonts/opensans-extrabold.ttf
+!public/assets/mse/fonts/agfa rotis semi serif.ttf
+!public/assets/mse/fonts/vagabond-regular.ttf
+!public/assets/mse/fonts/vagabond-bold.ttf
+!public/assets/mse/fonts/vagabondcondenseditalic.ttf
+!public/assets/mse/fonts/souvenir lt.ttf
 public/assets/fonts/GlowSansSC-Normal-*.otf
 public/assets/fonts/UDReiminSCGb6-Regular.otf
 public/assets/mse/style_repair/souls/

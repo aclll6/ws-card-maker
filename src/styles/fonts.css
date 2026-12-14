@@ -68,6 +68,87 @@
   font-display: swap;
 }
 
+/* 官方日版卡名：森泽 フォーク ProN Medium（半衬线微喇叭端，全库比对最贴合日版官图卡名） */
+@font-face {
+  font-family: 'WS-FolkJP';
+  src: url('/assets/fonts/AP-OTF-FolkProN-Medium.otf') format('opentype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方日版效果正文 & 风味文本：森泽 新丸ゴ Pr6N Light（圆体） */
+@font-face {
+  font-family: 'WS-ShinMGoJP';
+  src: url('/assets/fonts/A-OTF-ShinMGoPr6N-Light.otf') format('opentype');
+  font-weight: 100 499;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方日版特征胶囊：森泽 新丸ゴ Pr6N Regular（圆体） */
+@font-face {
+  font-family: 'WS-ShinMGoJP';
+  src: url('/assets/fonts/A-OTF-ShinMGoPr6N-Regular.otf') format('opentype');
+  font-weight: 500 699;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方日版加粗关键字（集中/経験/応援等）：森泽 新丸ゴ Pr6N Medium（圆体） */
+@font-face {
+  font-family: 'WS-ShinMGoJP';
+  src: url('/assets/fonts/A-OTF-ShinMGoPr6N-Medium.otf') format('opentype');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方英版卡名：Agfa Rotis Semi Serif */
+@font-face {
+  font-family: 'WS-AgfaRotis';
+  src: url('/assets/mse/fonts/agfa%20rotis%20semi%20serif.ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方英版效果正文：Vagabond Regular */
+@font-face {
+  font-family: 'WS-Vagabond';
+  src: url('/assets/mse/fonts/vagabond-regular.ttf') format('truetype');
+  font-weight: 100 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方英版特征 & 效果加粗关键字：Vagabond Bold */
+@font-face {
+  font-family: 'WS-Vagabond';
+  src: url('/assets/mse/fonts/vagabond-bold.ttf') format('truetype');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 官方英版括号规则注释：Vagabond Condensed Italic */
+@font-face {
+  font-family: 'WS-VagabondItalic';
+  src: url('/assets/mse/fonts/vagabondcondenseditalic.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* 官方英版风味文本：Souvenir LT */
+@font-face {
+  font-family: 'WS-SouvenirEN';
+  src: url('/assets/mse/fonts/souvenir%20lt.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* 官方简中效果正文 + 特征胶囊：天恩 MO 圆体 SC Gb6 */
   --ws-font-cn: 'WS-TensenMO', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -83,4 +164,25 @@
   --ws-font-flavor: 'MO UDReimin SC Gb4', 'A-OTF UDReimin SC', 'UDReiminSC', 'UD黎ミン 簡体字', 'WS-SerifSC', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', serif;
   /* 官方简中特征胶囊：与效果文本完全同源（天恩 MO 圆体 SC Gb6） */
   --ws-font-trait: 'WS-TensenMO', var(--ws-font-cn);
+  /* 英版括号斜体注释字体 */
+  --ws-font-italic: 'WS-VagabondItalic', 'WS-Vagabond', Georgia, serif;
+}
+
+/* 日版官图字体映射（森泽 フォーク Medium + 新丸ゴ Light/Regular/Medium 圆体） */
+[data-card-lang='ja'] {
+  --ws-font-cn: 'WS-ShinMGoJP', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+  --ws-font-name: 'WS-FolkJP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --ws-font-flavor: 'WS-ShinMGoJP', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+  --ws-font-trait: 'WS-ShinMGoJP', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+  --ws-font-serial: 'WS-ShinMGoJP', 'WS-OpenSans', sans-serif;
+}
+
+/* 英版官图字体映射（Agfa Rotis Semi Serif + Vagabond + Souvenir LT） */
+[data-card-lang='en'] {
+  --ws-font-cn: 'WS-Vagabond', 'WS-OpenSans', Arial, sans-serif;
+  --ws-font-name: 'WS-AgfaRotis', 'WS-WarnockPro', Georgia, serif;
+  --ws-font-flavor: 'WS-SouvenirEN', 'WS-Vagabond', Georgia, serif;
+  --ws-font-trait: 'WS-Vagabond', 'WS-OpenSans', Arial, sans-serif;
+  --ws-font-serial: 'WS-OpenSans', Arial, sans-serif;
+  --ws-font-italic: 'WS-VagabondItalic', 'WS-Vagabond', Arial, sans-serif;
 }

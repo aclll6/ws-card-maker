@@ -6,6 +6,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { useI18n } from '../../i18n';
 import type { ArtworkCrop } from '../../types/card';
 
 interface ArtworkCropModalProps {
@@ -44,6 +45,7 @@ export function ArtworkCropModal({
   onClose,
   onConfirm,
 }: ArtworkCropModalProps) {
+  const { t } = useI18n();
   const [crop, setCrop] = useState<ArtworkCrop>(initialCrop ?? FULL_CROP);
   const [aspectMode, setAspectMode] = useState<AspectMode>('free');
   const [naturalSize, setNaturalSize] = useState({ width: 100, height: 100 });
@@ -283,7 +285,7 @@ export function ArtworkCropModal({
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             role="dialog"
             aria-modal="true"
-            aria-label="非破坏性自由选区裁切"
+            aria-label={t('crop.title')}
             className="w-full max-w-3xl rounded-[14px] border border-[var(--sp-border-strong)] p-5 flex flex-col gap-4"
             style={{
               backgroundColor: 'var(--sp-popover-bg)',
@@ -294,14 +296,16 @@ export function ArtworkCropModal({
             {/* Header */}
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-[14px] font-semibold">非破坏性自由选区裁切</h3>
+                <h3 className="text-[14px] font-semibold">{t('crop.title')}</h3>
                 <p className="text-[12px] text-[var(--sp-text-muted)] mt-0.5">
-                  拖拽选区或八方向控制点，保留原图随时可二次重裁（{isClimax ? '建议横卡 88:63' : '建议竖卡 63:88'}）
+                  {t('crop.subtitle', {
+                    hint: isClimax ? t('crop.hintLandscape') : t('crop.hintPortrait'),
+                  })}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="关闭裁切窗口"
+                aria-label={t('crop.closeLabel')}
                 onClick={onClose}
                 className="sp-icon-btn"
               >
@@ -314,9 +318,9 @@ export function ArtworkCropModal({
               <div className="sp-segmented grid-cols-3 h-[30px] items-center">
                 {(
                   [
-                    { id: 'free', label: '自由比例' },
-                    { id: 'portrait', label: '锁定竖卡 63:88' },
-                    { id: 'landscape', label: '锁定横卡 88:63' },
+                    { id: 'free', label: t('crop.ratioFree') },
+                    { id: 'portrait', label: t('crop.ratioPortrait') },
+                    { id: 'landscape', label: t('crop.ratioLandscape') },
                   ] as const
                 ).map((m) => (
                   <button
@@ -340,7 +344,7 @@ export function ArtworkCropModal({
                 className="sp-btn h-[30px] px-3 text-[12px] inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                重置原图
+                {t('crop.resetOriginal')}
               </button>
             </div>
 
@@ -430,8 +434,12 @@ export function ArtworkCropModal({
             {/* Footer */}
             <div className="flex items-center justify-between text-[12px]">
               <span className="sp-num text-[var(--sp-text-muted)] font-mono">
-                选区：X {crop.x.toFixed(1)}% · Y {crop.y.toFixed(1)}% · W{' '}
-                {crop.width.toFixed(1)}% · H {crop.height.toFixed(1)}%
+                {t('crop.selectionInfo', {
+                  x: crop.x.toFixed(1),
+                  y: crop.y.toFixed(1),
+                  w: crop.width.toFixed(1),
+                  h: crop.height.toFixed(1),
+                })}
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -439,7 +447,7 @@ export function ArtworkCropModal({
                   onClick={onClose}
                   className="sp-btn h-[32px] px-4 text-[12.5px]"
                 >
-                  取消
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="button"
@@ -447,7 +455,7 @@ export function ArtworkCropModal({
                   className="sp-btn-primary h-[32px] px-4 text-[12.5px] inline-flex items-center gap-1.5"
                 >
                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                  应用裁切
+                  {t('crop.apply')}
                 </button>
               </div>
             </div>

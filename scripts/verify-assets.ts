@@ -177,8 +177,28 @@ for (const badge of [
   'state_reverse.png',
   'link_chain.png',
   'soul_hex.png',
+  'ws-card-back.png',
 ]) {
   assertPublicAssetExists(`/assets/official-icons/${badge}`, `officialIcon:${badge}`);
+}
+
+for (const lang of ['ja', 'en']) {
+  for (const badge of [
+    'cont.png',
+    'auto.png',
+    'act.png',
+    'cx_combo.png',
+    'replay.png',
+    'game1.png',
+    'turn1.png',
+    'turn2.png',
+    'turn3.png',
+  ]) {
+    assertPublicAssetExists(
+      `/assets/official-icons/${lang}/${badge}`,
+      `officialIcon:${lang}/${badge}`,
+    );
+  }
 }
 
 for (const fontFile of [
@@ -186,8 +206,12 @@ for (const fontFile of [
   'TensenMORoundedSCGb6-M.otf',
   'NotoSerifCJKsc-Bold.otf',
   'NotoSansSC-Circled.ttf',
+  'AP-OTF-FolkProN-Medium.otf',
+  'A-OTF-ShinMGoPr6N-Light.otf',
+  'A-OTF-ShinMGoPr6N-Regular.otf',
+  'A-OTF-ShinMGoPr6N-Medium.otf',
 ]) {
-  assertPublicAssetExists(`/assets/fonts/${fontFile}`, `scFont:${fontFile}`);
+  assertPublicAssetExists(`/assets/fonts/${fontFile}`, `cjkFont:${fontFile}`);
 }
 
 for (const mseFontFile of [
@@ -195,6 +219,11 @@ for (const mseFontFile of [
   'opensans-semibold.ttf',
   'opensans-bold.ttf',
   'opensans-extrabold.ttf',
+  'agfa rotis semi serif.ttf',
+  'vagabond-regular.ttf',
+  'vagabond-bold.ttf',
+  'vagabondcondenseditalic.ttf',
+  'souvenir lt.ttf',
 ]) {
   assertPublicAssetExists(`/assets/mse/fonts/${mseFontFile}`, `mseFont:${mseFontFile}`);
 }

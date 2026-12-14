@@ -18,6 +18,7 @@ import {
   SP_COPYRIGHT_WIDTH_MIN,
   type ArtworkConfig,
   type CardColor,
+  type CardLanguage,
   type SignatureFinish,
   type WSCardData,
 } from '../../types/card';
@@ -83,11 +84,13 @@ function useWebfontsVersion(): number {
 function AutoShrinkText({
   text,
   maxWidth,
+  fontKey,
   style,
   className,
 }: {
   text: string;
   maxWidth: number;
+  fontKey?: string;
   style?: CSSProperties;
   className?: string;
 }) {
@@ -103,7 +106,7 @@ function AutoShrinkText({
       const ratio = Math.max(0.45, maxWidth / w);
       el.style.transform = `scaleX(${ratio.toFixed(4)})`;
     }
-  }, [text, maxWidth, fontsVersion]);
+  }, [text, maxWidth, fontKey, fontsVersion]);
 
   return (
     <span
@@ -206,9 +209,35 @@ function computeLineHeightForSize(fontSize: number, isClimax: boolean): number {
 
 const MIN_EFFECT_FONT_SIZE = 11.5;
 
+/**
+ * Circular multi-ring white text-shadow halo for sharp-cornered JP/EN SSP effect fonts.
+ * Produces true rounded outer corners/joins (unlike Chromium's mitered -webkit-text-stroke)
+ * and renders identically in live DOM and html-to-image PNG exports.
+ */
+const SP_ROUNDED_WHITE_TEXT_SHADOW = (() => {
+  const shadows: string[] = [];
+  // Inner solid fill ring (r = 1.0px, 8 angles)
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i * Math.PI * 2) / 8;
+    const x = (Math.cos(a) * 1.0).toFixed(2);
+    const y = (Math.sin(a) * 1.0).toFixed(2);
+    shadows.push(`${x}px ${y}px 0 #ffffff`);
+  }
+  // Outer rounded contour ring (r = 1.9px, 16 angles)
+  for (let i = 0; i < 16; i += 1) {
+    const a = (i * Math.PI * 2) / 16;
+    const x = (Math.cos(a) * 1.9).toFixed(2);
+    const y = (Math.sin(a) * 1.9).toFixed(2);
+    shadows.push(`${x}px ${y}px 0.25px #ffffff`);
+  }
+  shadows.push('0 0 1.4px rgba(255,255,255,0.95)');
+  return shadows.join(', ');
+})();
+
 function AutoFitEffectContent({
   effectText,
   effectBlocks,
+  cardLanguage,
   isClimax,
   isOfficialSp,
   isTopEffectBox = false,
@@ -216,14 +245,16 @@ function AutoFitEffectContent({
 }: {
   effectText: string;
   effectBlocks: EffectRenderBlock[];
+  cardLanguage: CardLanguage;
   isClimax: boolean;
   isOfficialSp: boolean;
   isTopEffectBox?: boolean;
   contentMaxHeight: number;
 }) {
-  const baseFontSize = isClimax ? 17 : 20;
+  const baseFontSize =
+    cardLanguage === 'en' ? (isClimax ? 16 : 18.5) : isClimax ? 17 : 20;
   const fontsVersion = useWebfontsVersion();
-  const fitKey = `${isClimax ? 1 : 0}|${isOfficialSp ? 1 : 0}|${isTopEffectBox ? 1 : 0}|${contentMaxHeight}|${fontsVersion}|${effectText}`;
+  const fitKey = `${cardLanguage}|${isClimax ? 1 : 0}|${isOfficialSp ? 1 : 0}|${isTopEffectBox ? 1 : 0}|${contentMaxHeight}|${fontsVersion}|${effectText}`;
   const [fitState, setFitState] = useState<{ key: string; fontSize: number }>(() => ({
     key: fitKey,
     fontSize: baseFontSize,
@@ -263,16 +294,22 @@ function AutoFitEffectContent({
         color: '#111111',
         fontSize,
         lineHeight,
-        fontWeight: 500,
-        letterSpacing: '-0.01em',
+        fontWeight: cardLanguage === 'ja' ? 300 : cardLanguage === 'en' ? 400 : 500,
+        letterSpacing: cardLanguage === 'en' ? '0em' : '-0.01em',
         textAlign: 'left',
-        wordBreak: 'break-word',
+        wordBreak: cardLanguage === 'en' ? 'normal' : 'break-word',
+        overflowWrap: 'break-word',
         ...(isOfficialSp
-          ? {
-              WebkitTextStroke: '3.6px #ffffff',
-              paintOrder: 'stroke fill',
-              textShadow: '0 0 1.5px rgba(255,255,255,0.95)',
-            }
+          ? cardLanguage === 'ja' || cardLanguage === 'en'
+            ? {
+                WebkitTextStroke: '0',
+                textShadow: SP_ROUNDED_WHITE_TEXT_SHADOW,
+              }
+            : {
+                WebkitTextStroke: '3.6px #ffffff',
+                paintOrder: 'stroke fill',
+                textShadow: '0 0 1.5px rgba(255,255,255,0.95)',
+              }
           : undefined),
       }}
     >
@@ -298,7 +335,13 @@ function AutoFitEffectContent({
                   style={{ margin: subIdx === 0 ? 0 : '2.5px 0 0 0' }}
                 >
                   {lineTokens.map((token, tokenIdx) =>
-                    renderEffectToken(token, tokenIdx, fontSize),
+                    renderEffectToken(
+                      token,
+                      tokenIdx,
+                      fontSize,
+                      cardLanguage,
+                      isOfficialSp,
+                    ),
                   )}
                 </p>
               ))}
@@ -313,7 +356,13 @@ function AutoFitEffectContent({
             }}
           >
             {block.tokens.map((token, tokenIdx) =>
-              renderEffectToken(token, tokenIdx, fontSize),
+              renderEffectToken(
+                token,
+                tokenIdx,
+                fontSize,
+                cardLanguage,
+                isOfficialSp,
+              ),
             )}
           </p>
         );
@@ -375,6 +424,8 @@ function renderEffectToken(
   token: EffectToken,
   idx: number,
   symbolSize: number,
+  language: CardLanguage,
+  isOfficialSp: boolean,
 ): ReactNode {
   switch (token.type) {
     case 'timing':
@@ -387,6 +438,7 @@ function renderEffectToken(
           key={idx}
           token={token.symbol}
           size={symbolSize}
+          language={language}
           className="mx-[1.5px]"
         />
       );
@@ -396,6 +448,7 @@ function renderEffectToken(
           key={idx}
           token={token.symbol}
           size={symbolSize}
+          language={language}
         />
       );
     case 'counter':
@@ -405,6 +458,7 @@ function renderEffectToken(
           power={token.power}
           level={token.level}
           size={symbolSize}
+          language={language}
           className="mx-[1.5px]"
         />
       );
@@ -414,6 +468,7 @@ function renderEffectToken(
           key={idx}
           label={token.label}
           size={symbolSize}
+          language={language}
           className="mx-[1.5px]"
         />
       );
@@ -421,8 +476,25 @@ function renderEffectToken(
       return (
         <span key={idx} style={{ color: '#DC1E1E', fontWeight: 800 }}>
           {token.tokens.map((child, childIdx) =>
-            renderEffectToken(child, childIdx, symbolSize),
+            renderEffectToken(child, childIdx, symbolSize, language, isOfficialSp),
           )}
+        </span>
+      );
+    case 'italicText':
+      return (
+        <span
+          key={idx}
+          style={{
+            fontFamily: 'var(--ws-font-italic)',
+            fontStyle: 'italic',
+            color: isOfficialSp ? '#2d2d2d' : '#4a4a4a',
+          }}
+        >
+          (
+          {token.tokens.map((child, childIdx) =>
+            renderEffectToken(child, childIdx, symbolSize, language, isOfficialSp),
+          )}
+          )
         </span>
       );
     case 'bold':
@@ -435,7 +507,7 @@ function renderEffectToken(
           }}
         >
           {token.tokens.map((child, childIdx) =>
-            renderEffectToken(child, childIdx, symbolSize),
+            renderEffectToken(child, childIdx, symbolSize, language, isOfficialSp),
           )}
         </span>
       );
@@ -462,6 +534,7 @@ export const WSCardCanvas = memo(
     ref,
   ) {
     const isClimax = card.cardType === 'CX';
+    const cardLanguage: CardLanguage = card.language ?? 'zh';
     const logicalWidth = isClimax ? LANDSCAPE_WIDTH : PORTRAIT_WIDTH;
     const logicalHeight = isClimax ? LANDSCAPE_HEIGHT : PORTRAIT_HEIGHT;
 
@@ -546,8 +619,10 @@ export const WSCardCanvas = memo(
     const hasEffectText = card.effectText.trim().length > 0;
     const effectBlocks = useMemo(
       () =>
-        hasEffectText ? groupEffectBlocks(parseEffectLines(card.effectText)) : [],
-      [card.effectText, hasEffectText],
+        hasEffectText
+          ? groupEffectBlocks(parseEffectLines(card.effectText, cardLanguage))
+          : [],
+      [card.effectText, cardLanguage, hasEffectText],
     );
 
     // Interactive drag & wheel zoom state for Z1 artwork (rAF-coalesced)
@@ -792,6 +867,7 @@ export const WSCardCanvas = memo(
             <AutoFitEffectContent
               effectText={card.effectText}
               effectBlocks={effectBlocks}
+              cardLanguage={cardLanguage}
               isClimax={isClimax}
               isOfficialSp={isOfficialSp}
               isTopEffectBox={isTopEffectBox}
@@ -832,6 +908,7 @@ export const WSCardCanvas = memo(
             <AutoFitEffectContent
               effectText={card.effectText}
               effectBlocks={effectBlocks}
+              cardLanguage={cardLanguage}
               isClimax={isClimax}
               isOfficialSp={isOfficialSp}
               isTopEffectBox={isTopEffectBox}
@@ -863,7 +940,7 @@ export const WSCardCanvas = memo(
           textAlign: 'center',
           fontFamily: 'var(--ws-font-flavor)',
           fontSize,
-          fontWeight: 600,
+          fontWeight: cardLanguage === 'ja' ? 300 : cardLanguage === 'en' ? 400 : 600,
           lineHeight: 1.3,
           whiteSpace: 'pre-line',
           color: isFlavorBlack ? '#ffffff' : '#111111',
@@ -877,6 +954,7 @@ export const WSCardCanvas = memo(
     return (
       <div
         className={className}
+        data-card-lang={cardLanguage}
         style={{
           width: logicalWidth * displayScale,
           height: logicalHeight * displayScale,
@@ -1318,6 +1396,7 @@ export const WSCardCanvas = memo(
                 <AutoShrinkText
                   text={serialText}
                   maxWidth={serialBox.width - 4}
+                  fontKey={cardLanguage}
                 />
               </div>
             </div>
@@ -1344,7 +1423,11 @@ export const WSCardCanvas = memo(
                 lineHeight: 1,
               }}
             >
-              <AutoShrinkText text={card.name} maxWidth={nameBox.width} />
+              <AutoShrinkText
+                text={card.name}
+                maxWidth={nameBox.width}
+                fontKey={cardLanguage}
+              />
             </div>
 
             {/* Power (CH only) */}
@@ -1407,12 +1490,12 @@ export const WSCardCanvas = memo(
                         justifyContent: 'center',
                         fontFamily: 'var(--ws-font-trait)',
                         fontSize: 13.5,
-                        fontWeight: 600,
+                        fontWeight: cardLanguage === 'en' ? 700 : 600,
                         lineHeight: 1,
                         color: '#111111',
                       }}
                     >
-                      <AutoShrinkText text={slot.text} maxWidth={108} />
+                      <AutoShrinkText text={slot.text} maxWidth={108} fontKey={cardLanguage} />
                     </div>
                   ))}
                 </>
@@ -1430,12 +1513,12 @@ export const WSCardCanvas = memo(
                       justifyContent: 'center',
                       fontFamily: 'var(--ws-font-trait)',
                       fontSize: 15.5,
-                      fontWeight: 600,
+                      fontWeight: cardLanguage === 'en' ? 700 : 600,
                       lineHeight: 1,
                       color: '#111111',
                     }}
                   >
-                    <AutoShrinkText text={traitSlot1Text} maxWidth={108} />
+                    <AutoShrinkText text={traitSlot1Text} maxWidth={108} fontKey={cardLanguage} />
                   </div>
                   <div
                     style={{
@@ -1449,12 +1532,12 @@ export const WSCardCanvas = memo(
                       justifyContent: 'center',
                       fontFamily: 'var(--ws-font-trait)',
                       fontSize: 15.5,
-                      fontWeight: 600,
+                      fontWeight: cardLanguage === 'en' ? 700 : 600,
                       lineHeight: 1,
                       color: '#111111',
                     }}
                   >
-                    <AutoShrinkText text={traitSlot2Text} maxWidth={234} />
+                    <AutoShrinkText text={traitSlot2Text} maxWidth={234} fontKey={cardLanguage} />
                   </div>
                 </>
               ) : (
@@ -1471,12 +1554,12 @@ export const WSCardCanvas = memo(
                       justifyContent: 'center',
                       fontFamily: 'var(--ws-font-trait)',
                       fontSize: 15.5,
-                      fontWeight: 600,
+                      fontWeight: cardLanguage === 'en' ? 700 : 600,
                       lineHeight: 1,
                       color: '#111111',
                     }}
                   >
-                    <AutoShrinkText text={traitSlot1Text} maxWidth={139} />
+                    <AutoShrinkText text={traitSlot1Text} maxWidth={139} fontKey={cardLanguage} />
                   </div>
                   <div
                     style={{
@@ -1490,12 +1573,12 @@ export const WSCardCanvas = memo(
                       justifyContent: 'center',
                       fontFamily: 'var(--ws-font-trait)',
                       fontSize: 15.5,
-                      fontWeight: 600,
+                      fontWeight: cardLanguage === 'en' ? 700 : 600,
                       lineHeight: 1,
                       color: '#111111',
                     }}
                   >
-                    <AutoShrinkText text={traitSlot2Text} maxWidth={139} />
+                    <AutoShrinkText text={traitSlot2Text} maxWidth={139} fontKey={cardLanguage} />
                   </div>
                 </>
               ))}
@@ -1587,6 +1670,7 @@ export const WSCardCanvas = memo(
                 <AutoShrinkText
                   text={copyrightLineText}
                   maxWidth={Math.max(80, copyrightBoxWidth - 22)}
+                  fontKey={cardLanguage}
                 />
               </div>
             )}

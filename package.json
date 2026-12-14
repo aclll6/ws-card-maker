@@ -1,7 +1,7 @@
 {
   "name": "ws-card-maker",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {
@@ -19,7 +19,9 @@
     "verify:assets": "tsx scripts/verify-assets.ts",
     "test:parser": "tsx --test src/parser/effectParser.test.ts",
     "test:deck": "tsx --test src/utils/deckRules.test.ts",
-    "test:series": "tsx --test src/utils/seriesNumbering.test.ts"
+    "test:series": "tsx --test src/utils/seriesNumbering.test.ts",
+    "test:playtest": "tsx --test src/utils/playtestEngine.test.ts",
+    "test": "npm run test:parser && npm run test:deck && npm run test:series && npm run test:playtest && npm run verify:assets"
   },
   "dependencies": {
     "cors": "^2.8.5",

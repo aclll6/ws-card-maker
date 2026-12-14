@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { getStoredUiLanguage, translate } from '../i18n/core';
 import { LOCAL_STORAGE_KEY } from '../utils/storage';
 
 interface ErrorBoundaryProps {
@@ -17,9 +18,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    const lang = getStoredUiLanguage();
     return {
       hasError: true,
-      errorMessage: error?.message || '未知渲染错误',
+      errorMessage: error?.message || translate(lang, 'error.unknownRender'),
     };
   }
 
@@ -46,6 +48,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   private handleResetAndReload = async () => {
+    this.handleExportLocalBackup();
+    // Give the browser a brief moment to initiate the local JSON backup download before clearing & reloading
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 250));
     try {
       localStorage.removeItem(LOCAL_STORAGE_KEY);
     } catch {
@@ -64,6 +69,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return this.props.children;
     }
 
+    const lang = getStoredUiLanguage();
+
     return (
       <div className="min-h-screen w-screen flex items-center justify-center p-6 bg-[var(--sp-stage-bg)] text-[var(--sp-text-primary)]">
         <div
@@ -74,9 +81,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           }}
         >
           <div className="space-y-1">
-            <h1 className="text-[15px] font-semibold">界面渲染遇到异常</h1>
+            <h1 className="text-[15px] font-semibold">{translate(lang, 'error.title')}</h1>
             <p className="text-[12.5px] text-[var(--sp-text-secondary)] leading-relaxed">
-              可能是导入了不完整的工程数据或触发了意外状态。您可以先导出本地缓存备份，再重新加载应用。
+              {translate(lang, 'error.desc')}
             </p>
           </div>
           <pre className="text-[11px] font-mono p-3 rounded-[8px] bg-[var(--sp-surface-subtle)] border border-[var(--sp-border)] overflow-x-auto whitespace-pre-wrap break-all">
@@ -88,21 +95,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               onClick={() => window.location.reload()}
               className="sp-btn-primary h-[32px] px-4 text-[12px]"
             >
-              重新加载
+              {translate(lang, 'error.reload')}
             </button>
             <button
               type="button"
               onClick={this.handleExportLocalBackup}
               className="sp-btn h-[32px] px-3.5 text-[12px]"
             >
-              导出本地备份
+              {translate(lang, 'error.exportBackup')}
             </button>
             <button
               type="button"
               onClick={() => void this.handleResetAndReload()}
               className="sp-btn h-[32px] px-3.5 text-[12px] text-[var(--sp-danger)]"
             >
-              备份并重置默认状态
+              {translate(lang, 'error.backupAndReset')}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { getDefaultClimaxEffect } from '../utils/climaxEffects.ts';
 import { parseEffectLines, parseEffectText } from './effectParser.ts';
 
 test('parses all timing and keyword badges', () => {
@@ -346,4 +347,140 @@ test('parses nested icons, costs, and bold text inside balanced [红:...] and �
     },
     { type: 'text', value: ' / [红:]' },
   ]);
+});
+
+test('parses Japanese official WS tags, states, limits, triggers, counter, link, and red text', () => {
+  const input =
+    '【自】【CXコンボ】【ターン1】【ゲーム1】【リプレイ】【アラーム】【経験】【集中】【応援】' +
+    '【レスト】【リバース】【スタンド】【助太刀2500 レベル2】【リンク：武装】【赤：必殺】' +
+    '【ソウル】【カムバック】【ゲート】【ドロー】【プール】【リターン】【ショット】【トレジャー】【スタンバイ】【チョイス】【チャンス】【ディスカバリー】【フォーカス】【リカバリー】';
+  const tokens = parseEffectText(input, 'ja');
+  assert.deepEqual(tokens, [
+    { type: 'timing', symbol: '自', raw: '【自】' },
+    { type: 'keyword', symbol: '联动', raw: '【CXコンボ】' },
+    { type: 'limit', symbol: '回合1', raw: '【ターン1】' },
+    { type: 'limit', symbol: '游戏1', raw: '【ゲーム1】' },
+    { type: 'keyword', symbol: '回放', raw: '【リプレイ】' },
+    { type: 'keyword', symbol: '闹铃', raw: '【アラーム】' },
+    { type: 'keyword', symbol: '経験', raw: '【経験】' },
+    { type: 'keyword', symbol: '集中', raw: '【集中】' },
+    { type: 'keyword', symbol: '応援', raw: '【応援】' },
+    { type: 'state', symbol: '横置', raw: '【レスト】' },
+    { type: 'state', symbol: '倒置', raw: '【リバース】' },
+    { type: 'state', symbol: '竖置', raw: '【スタンド】' },
+    { type: 'counter', power: '2500', level: '2', raw: '【助太刀2500 レベル2】' },
+    { type: 'link', label: '武装', raw: '【リンク：武装】' },
+    { type: 'redText', raw: '【赤：必殺】', tokens: [{ type: 'text', value: '必殺' }] },
+    { type: 'trigger', symbol: '魂', raw: '【ソウル】' },
+    { type: 'trigger', symbol: '回归', raw: '【カムバック】' },
+    { type: 'trigger', symbol: '门', raw: '【ゲート】' },
+    { type: 'trigger', symbol: '抽取', raw: '【ドロー】' },
+    { type: 'trigger', symbol: '储备', raw: '【プール】' },
+    { type: 'trigger', symbol: '返回', raw: '【リターン】' },
+    { type: 'trigger', symbol: '射击', raw: '【ショット】' },
+    { type: 'trigger', symbol: '宝物', raw: '【トレジャー】' },
+    { type: 'trigger', symbol: '待机', raw: '【スタンバイ】' },
+    { type: 'trigger', symbol: '选择', raw: '【チョイス】' },
+    { type: 'trigger', symbol: '机会', raw: '【チャンス】' },
+    { type: 'trigger', symbol: '探索', raw: '【ディスカバリー】' },
+    { type: 'trigger', symbol: '焦点', raw: '【フォーカス】' },
+    { type: 'trigger', symbol: '恢复', raw: '【リカバリー】' },
+  ]);
+});
+
+test('parses English official WS tags, <<Trait>>, Backup, Link, and italic parenthetical reminder text', () => {
+  const input =
+    '[CONT][AUTO][ACT][CXCOMBO][1/Turn][1/Game][Replay][Alarm][Brainstorm] <<Music>> [Stand][Rest][Reverse] [Backup 2500, Level 2] [Link:Armament] [Red:Burst]\n' +
+    '([Comeback]: When this card triggers, pay (1) and [Rest] it)';
+  const lines = parseEffectLines(input, 'en');
+  assert.equal(lines.length, 2);
+  assert.deepEqual(lines[0], [
+    { type: 'timing', symbol: '永', raw: '[CONT]' },
+    { type: 'timing', symbol: '自', raw: '[AUTO]' },
+    { type: 'timing', symbol: '起', raw: '[ACT]' },
+    { type: 'keyword', symbol: '联动', raw: '[CXCOMBO]' },
+    { type: 'limit', symbol: '回合1', raw: '[1/Turn]' },
+    { type: 'limit', symbol: '游戏1', raw: '[1/Game]' },
+    { type: 'keyword', symbol: '回放', raw: '[Replay]' },
+    { type: 'keyword', symbol: '闹铃', raw: '[Alarm]' },
+    { type: 'keyword', symbol: 'Brainstorm', raw: '[Brainstorm]' },
+    { type: 'text', value: ' ' },
+    { type: 'trait', value: 'Music', raw: '<<Music>>' },
+    { type: 'text', value: ' ' },
+    { type: 'state', symbol: '竖置', raw: '[Stand]' },
+    { type: 'state', symbol: '横置', raw: '[Rest]' },
+    { type: 'state', symbol: '倒置', raw: '[Reverse]' },
+    { type: 'text', value: ' ' },
+    { type: 'counter', power: '2500', level: '2', raw: '[Backup 2500, Level 2]' },
+    { type: 'text', value: ' ' },
+    { type: 'link', label: 'Armament', raw: '[Link:Armament]' },
+    { type: 'text', value: ' ' },
+    { type: 'redText', raw: '[Red:Burst]', tokens: [{ type: 'text', value: 'Burst' }] },
+  ]);
+  assert.deepEqual(lines[1], [
+    {
+      type: 'italicText',
+      raw: '([Comeback]: When this card triggers, pay (1) and [Rest] it)',
+      tokens: [
+        { type: 'trigger', symbol: '回归', raw: '[Comeback]' },
+        { type: 'text', value: ': When this card triggers, pay ' },
+        { type: 'cost', symbol: '1', value: 1, raw: '(1)' },
+        { type: 'text', value: ' and ' },
+        { type: 'state', symbol: '横置', raw: '[Rest]' },
+        { type: 'text', value: ' it' },
+      ],
+    },
+  ]);
+
+  // Non-English modes keep regular parentheses as plain text
+  assert.deepEqual(parseEffectText('(Damage may be canceled)', 'zh'), [
+    { type: 'text', value: '(Damage may be canceled)' },
+  ]);
+});
+
+test('all 39 default climax templates across ZH/JA/EN parse with zero unresolved brackets', () => {
+  const triggers = [
+    'door',
+    'gate',
+    'book',
+    'bag',
+    'wind',
+    'shot',
+    'treasure',
+    'standby',
+    'choice',
+    'chance',
+    'discovery',
+    'focus',
+    'recover',
+  ] as const;
+
+  const collectText = (toks: ReturnType<typeof parseEffectText>): string =>
+    toks
+      .map((t) => {
+        if (t.type === 'text') return t.value;
+        if (t.type === 'italicText' || t.type === 'redText' || t.type === 'bold') {
+          return collectText(t.tokens);
+        }
+        return '';
+      })
+      .join('');
+
+  for (const lang of ['zh', 'ja', 'en'] as const) {
+    for (const trig of triggers) {
+      const tpl = getDefaultClimaxEffect(trig, lang);
+      assert.ok(tpl, `Missing default climax effect for ${lang}/${trig}`);
+      const tokens = parseEffectText(tpl, lang);
+      const residual = collectText(tokens);
+      assert.ok(
+        !/[\[\]【】]/.test(residual),
+        `Unresolved bracket in ${lang}/${trig}: "${residual}"`,
+      );
+    }
+  }
+});
+
+test('parses English [Inheritance] keyword badge case-insensitively', () => {
+  const tokens = parseEffectText('[CONT] [Inheritance] Choose 1 character.', 'en');
+  assert.ok(tokens.some((t) => t.type === 'keyword' && t.symbol === 'Inheritance'));
 });

@@ -23,9 +23,17 @@ import { StudioSidebar } from './components/studio/StudioSidebar';
 import { StudioToolbar, type WorkspaceMode } from './components/studio/StudioToolbar';
 import { createInitialStudioState } from './data/sampleCards';
 import {
+  getDocumentHtmlLang,
+  getStoredUiLanguage,
+  I18nProvider,
+  persistStoredUiLanguage,
+  translate,
+} from './i18n';
+import {
   createDefaultCardData,
   type ArtworkConfig,
   type StudioState,
+  type UILanguage,
   type WSCardData,
   type WSDeck,
   type WSSetPreset,
@@ -113,6 +121,7 @@ function buildCardFromPreset(cards: WSCardData[], preset?: WSSetPreset): WSCardD
     id: generateId('card'),
     name: '',
     side: preset?.side ?? 'weiss',
+    language: preset?.language,
     color: preset?.defaultColor ?? 'blue',
     rarity: preset?.defaultRarity ?? 'R',
     cardNumber: getNextCardNumber(cards, setCode),
@@ -160,13 +169,26 @@ function isEditableTextTarget(target: EventTarget | null): boolean {
 
 export default function App() {
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('maker');
-  const [history, setHistory] = useState<HistoryState>(() => ({
-    present: createInitialStudioState(),
-    past: [],
-    future: [],
-    lastCommitAt: 0,
-  }));
+  const [playtestOpen, setPlaytestOpen] = useState(false);
+  const [history, setHistory] = useState<HistoryState>(() => {
+    const initial = createInitialStudioState();
+    const storedLang = getStoredUiLanguage();
+    return {
+      present: storedLang !== 'zh' ? { ...initial, uiLanguage: storedLang } : initial,
+      past: [],
+      future: [],
+      lastCommitAt: 0,
+    };
+  });
   const state = history.present;
+  const uiLanguage: UILanguage = state.uiLanguage ?? 'zh';
+  const uiLangRef = useRef<UILanguage>(uiLanguage);
+  uiLangRef.current = uiLanguage;
+  const t = useCallback(
+    (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
+      translate(uiLangRef.current, key, vars),
+    [],
+  );
   const canUndo = history.past.length > 0;
   const canRedo = history.future.length > 0;
   const [hydrated, setHydrated] = useState(false);
@@ -200,6 +222,8 @@ export default function App() {
 
   const workspaceModeRef = useRef(workspaceMode);
   workspaceModeRef.current = workspaceMode;
+  const playtestOpenRef = useRef(playtestOpen);
+  playtestOpenRef.current = playtestOpen;
 
   const cropOpenRef = useRef(cropOpen);
   cropOpenRef.current = cropOpen;
@@ -292,8 +316,8 @@ export default function App() {
         lastCommitAt: 0,
       };
     });
-    showToast('已撤销上一步操作');
-  }, [showToast]);
+    showToast(t('app.toastUndo'));
+  }, [showToast, t]);
 
   const handleRedo = useCallback(() => {
     if (latestHistoryRef.current.future.length === 0) return;
@@ -307,8 +331,8 @@ export default function App() {
         lastCommitAt: 0,
       };
     });
-    showToast('已重做操作');
-  }, [showToast]);
+    showToast(t('app.toastRedo'));
+  }, [showToast, t]);
 
   // Initial load from local embedded Express backend / localStorage fallback
   useEffect(() => {
@@ -374,6 +398,26 @@ export default function App() {
     void window.wsDesktop?.setWindowTheme(state.theme);
   }, [state.theme]);
 
+  // Sync UI language to localStorage & <html lang="...">
+  useEffect(() => {
+    persistStoredUiLanguage(uiLanguage);
+    document.documentElement.lang = getDocumentHtmlLang(uiLanguage);
+  }, [uiLanguage]);
+
+  const handleUiLanguageChange = useCallback(
+    (nextLang: UILanguage) => {
+      persistStoredUiLanguage(nextLang);
+      commitState(
+        (prev) => ({
+          ...prev,
+          uiLanguage: nextLang === 'zh' ? undefined : nextLang,
+        }),
+        { recordHistory: false },
+      );
+    },
+    [commitState],
+  );
+
   useEffect(() => {
     document.title = workspaceMode === 'deck' ? 'WS Deck Builder' : 'WS Card Maker';
   }, [workspaceMode]);
@@ -392,9 +436,7 @@ export default function App() {
         if (failedBoth && !quotaWarnedRef.current) {
           quotaWarnedRef.current = true;
           showToast(
-            res.localQuotaExceeded
-              ? '保存失败：本地缓存空间已满且服务不可用，请立即导出工程 JSON 备份'
-              : '保存失败：无法写入本地缓存与后台服务，请及时导出工程 JSON 备份',
+            res.localQuotaExceeded ? t('app.toastSaveQuota') : t('app.toastSaveFailed'),
           );
         } else if (res.source === 'server') {
           quotaWarnedRef.current = false;
@@ -402,7 +444,7 @@ export default function App() {
       });
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [state, hydrated, showToast]);
+  }, [state, hydrated, showToast, t]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -521,10 +563,10 @@ export default function App() {
                   crop: undefined,
                 },
               });
-              showToast('已从剪贴板导入背景立绘');
+              showToast(t('app.toastClipboardArt'));
             } catch (err) {
               console.error('Clipboard image upload failed:', err);
-              showToast(err instanceof Error ? err.message : '导入剪贴板立绘失败');
+              showToast(err instanceof Error ? err.message : t('app.toastClipboardArtFailed'));
             }
             break;
           }
@@ -533,7 +575,7 @@ export default function App() {
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [updateCard, showToast]);
+  }, [updateCard, showToast, t]);
 
   const handleStageDrop = useCallback(
     async (e: DragEvent<HTMLDivElement>) => {
@@ -556,13 +598,13 @@ export default function App() {
             crop: undefined,
           },
         });
-        showToast('已导入拖拽立绘图片');
+        showToast(t('app.toastDropArt'));
       } catch (err) {
         console.error('Drop image upload failed:', err);
-        showToast(err instanceof Error ? err.message : '导入拖拽图片失败');
+        showToast(err instanceof Error ? err.message : t('app.toastDropArtFailed'));
       }
     },
-    [updateCard, showToast],
+    [updateCard, showToast, t],
   );
 
   const handleCreateCard = useCallback(
@@ -583,10 +625,10 @@ export default function App() {
         };
       });
       if (targetPreset) {
-        showToast(`已在「${targetPreset.name}」文件夹下新建卡片`);
+        showToast(t('app.toastCardCreatedInFolder', { name: targetPreset.name }));
       }
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleDuplicateCard = useCallback(
@@ -597,7 +639,7 @@ export default function App() {
         const copy: WSCardData = {
           ...source,
           id: generateId('card'),
-          name: `${source.name || '未命名'} (副本)`,
+          name: `${source.name || t('common.unnamed')} ${t('common.copySuffix')}`,
           artwork: {
             ...source.artwork,
             crop: source.artwork.crop ? { ...source.artwork.crop } : undefined,
@@ -613,7 +655,7 @@ export default function App() {
         };
       });
     },
-    [commitState],
+    [commitState, t],
   );
 
   const handleDeleteCard = useCallback(
@@ -622,7 +664,8 @@ export default function App() {
       if (cur.cards.length <= 1) return;
       const targetCard = cur.cards.find((c) => c.id === id);
       if (!targetCard) return;
-      const cardLabel = targetCard.name.trim() || targetCard.cardNumber || '未命名卡片';
+      const cardLabel =
+        targetCard.name.trim() || targetCard.cardNumber || t('common.unnamedCard');
       const affectedDeckCount = cur.decks.filter((deck) =>
         deck.entries.some((entry) => entry.cardId === id),
       ).length;
@@ -647,13 +690,13 @@ export default function App() {
       });
       if (affectedDeckCount > 0) {
         showToast(
-          `已删除卡片「${cardLabel}」，并从 ${affectedDeckCount} 套卡组移除（可 Ctrl+Z 撤销）`,
+          t('app.toastCardDeletedWithDecks', { name: cardLabel, count: affectedDeckCount }),
         );
       } else {
-        showToast(`已删除卡片「${cardLabel}」（可 Ctrl+Z 撤销）`);
+        showToast(t('app.toastCardDeleted', { name: cardLabel }));
       }
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleSelectDeck = useCallback(
@@ -664,12 +707,13 @@ export default function App() {
   );
 
   const handleCreateDeck = useCallback(() => {
-    const createdName = nextDefaultDeckName(latestStateRef.current.decks);
+    const lang = uiLangRef.current;
+    const createdName = nextDefaultDeckName(latestStateRef.current.decks, lang);
     commitState((prev) => {
       const now = new Date().toISOString();
       const deck: WSDeck = {
         id: generateId('deck'),
-        name: nextDefaultDeckName(prev.decks),
+        name: nextDefaultDeckName(prev.decks, lang),
         entries: [],
         createdAt: now,
         updatedAt: now,
@@ -680,8 +724,8 @@ export default function App() {
         activeDeckId: deck.id,
       };
     });
-    showToast(`已新建「${createdName}」`);
-  }, [commitState, showToast]);
+    showToast(t('app.toastDeckCreated', { name: createdName }));
+  }, [commitState, showToast, t]);
 
   const handleRenameDeck = useCallback(
     (id: string, name: string) => {
@@ -709,7 +753,7 @@ export default function App() {
         const now = new Date().toISOString();
         const copy: WSDeck = {
           id: generateId('deck'),
-          name: `${live.name} (副本)`,
+          name: `${live.name} ${t('common.copySuffix')}`,
           entries: live.entries.map((entry) => ({ ...entry })),
           createdAt: now,
           updatedAt: now,
@@ -720,9 +764,9 @@ export default function App() {
           activeDeckId: copy.id,
         };
       });
-      showToast(`已复制卡组「${source.name}」`);
+      showToast(t('app.toastDeckDuplicated', { name: source.name }));
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleDeleteDeck = useCallback(
@@ -739,9 +783,9 @@ export default function App() {
           activeDeckId: nextActiveDeckId,
         };
       });
-      showToast(`已删除卡组「${target.name}」（可 Ctrl+Z 撤销）`);
+      showToast(t('app.toastDeckDeleted', { name: target.name }));
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleAddCardToDeck = useCallback(
@@ -750,13 +794,13 @@ export default function App() {
       const targetDeck =
         cur.decks.find((d) => d.id === cur.activeDeckId) ?? cur.decks[0] ?? null;
       if (!targetDeck) {
-        showToast('请先点击「新建第一套卡组」创建卡组');
+        showToast(t('app.toastCreateDeckFirst'));
         return;
       }
       const cardMap = buildCardMap(cur.cards);
       const card = cardMap.get(cardId);
       if (!card) return;
-      const check = canAddCardToDeck(targetDeck, card, cardMap);
+      const check = canAddCardToDeck(targetDeck, card, cardMap, uiLangRef.current);
       if (!check.allowed) {
         if (check.reason) showToast(check.reason);
         return;
@@ -767,7 +811,7 @@ export default function App() {
         const map = buildCardMap(prev.cards);
         const liveCard = map.get(cardId);
         if (!liveCard) return prev;
-        const liveCheck = canAddCardToDeck(deck, liveCard, map);
+        const liveCheck = canAddCardToDeck(deck, liveCard, map, uiLangRef.current);
         if (!liveCheck.allowed) return prev;
         return {
           ...prev,
@@ -784,7 +828,7 @@ export default function App() {
         };
       });
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleRemoveCardFromDeck = useCallback(
@@ -825,8 +869,8 @@ export default function App() {
         ),
       };
     });
-    showToast('已按等级 / 种类 / 颜色 / 费用自动排序');
-  }, [commitState, showToast]);
+    showToast(t('app.toastDeckSorted'));
+  }, [commitState, showToast, t]);
 
   const handleClearDeck = useCallback(() => {
     commitState((prev) => {
@@ -841,11 +885,30 @@ export default function App() {
         ),
       };
     });
-    showToast('已清空当前卡组（可 Ctrl+Z 撤销）');
-  }, [commitState, showToast]);
+    showToast(t('app.toastDeckCleared'));
+  }, [commitState, showToast, t]);
+
+  const handleWorkspaceModeChange = useCallback(
+    (nextMode: WorkspaceMode) => {
+      if (nextMode === workspaceModeRef.current) return;
+      if (
+        workspaceModeRef.current === 'deck' &&
+        playtestOpenRef.current &&
+        !window.confirm(t('playtest.confirmLeave'))
+      ) {
+        return;
+      }
+      if (nextMode !== 'deck') {
+        setPlaytestOpen(false);
+      }
+      setWorkspaceMode(nextMode);
+    },
+    [t],
+  );
 
   const handleEditCardInMaker = useCallback(
     (cardId: string) => {
+      setPlaytestOpen(false);
       commitState((prev) => ({ ...prev, activeCardId: cardId }), { recordHistory: false });
       setWorkspaceMode('maker');
     },
@@ -862,7 +925,7 @@ export default function App() {
     const targetDeck =
       curState.decks.find((d) => d.id === curState.activeDeckId) ?? curState.decks[0] ?? null;
     if (!targetDeck || targetDeck.entries.length === 0) {
-      showToast('当前卡组暂无卡片可导出');
+      showToast(t('app.toastDeckEmptyExport'));
       return;
     }
     const cardMap = buildCardMap(curState.cards);
@@ -871,13 +934,13 @@ export default function App() {
       0,
     );
     if (totalCards === 0) {
-      showToast('当前卡组暂无有效卡片可导出');
+      showToast(t('app.toastDeckNoValidExport'));
       return;
     }
 
     const controller = new AbortController();
     deckZipAbortRef.current = controller;
-    setExportingDeckZip('准备总览图...');
+    setExportingDeckZip(t('app.progressPreparingSheet'));
     try {
       const { exportBuiltDeckSheetPng } = await loadExporterModule();
       const defaultDir = curState.defaultExportDir;
@@ -885,24 +948,25 @@ export default function App() {
         targetDeck,
         cardMap,
         (cur, total, label) => {
-          setExportingDeckZip(`渲染 ${cur}/${total} (${label})`);
+          setExportingDeckZip(t('app.progressRendering', { cur, total, label }));
         },
         controller.signal,
         {
           defaultDir,
           directSave: Boolean(defaultDir),
+          lang: uiLangRef.current,
         },
       );
       if (outcome.saved) {
-        showToast('已保存至目标文件夹', outcome.filePath);
+        showToast(t('app.toastSavedToFolder'), outcome.filePath);
       }
     } catch (err) {
       const mod = await loadExporterModule().catch(() => null);
       if (mod?.isExportAbortedError(err)) {
-        showToast('已取消卡表总览大图导出');
+        showToast(t('app.toastSheetCanceled'));
       } else {
         console.error(err);
-        showToast('导出卡表总览大图失败，请检查图片资源是否加载完毕');
+        showToast(t('app.toastSheetFailed'));
       }
     } finally {
       if (deckZipAbortRef.current === controller) {
@@ -910,7 +974,7 @@ export default function App() {
       }
       setExportingDeckZip(null);
     }
-  }, [exportingDeckZip, showToast]);
+  }, [exportingDeckZip, showToast, t]);
 
   const handleExportBuiltDeckZip = useCallback(
     async (mode: BuiltDeckExportMode) => {
@@ -919,7 +983,7 @@ export default function App() {
       const targetDeck =
         curState.decks.find((d) => d.id === curState.activeDeckId) ?? curState.decks[0] ?? null;
       if (!targetDeck || targetDeck.entries.length === 0) {
-        showToast('当前卡组暂无卡片可导出');
+        showToast(t('app.toastDeckEmptyExport'));
         return;
       }
       const cardMap = buildCardMap(curState.cards);
@@ -928,13 +992,13 @@ export default function App() {
         0,
       );
       if (totalCards === 0) {
-        showToast('当前卡组暂无有效卡片可导出');
+        showToast(t('app.toastDeckNoValidExport'));
         return;
       }
 
       const controller = new AbortController();
       deckZipAbortRef.current = controller;
-      setExportingDeckZip('准备中...');
+      setExportingDeckZip(t('app.progressPreparing'));
       try {
         const { exportBuiltDeckZip } = await loadExporterModule();
         const defaultDir = curState.defaultExportDir;
@@ -944,29 +1008,30 @@ export default function App() {
           mode,
           DEFAULT_EXPORT_SCALE,
           (cur, total, label) => {
-            setExportingDeckZip(`渲染 ${cur}/${total} (${label})`);
+            setExportingDeckZip(t('app.progressRendering', { cur, total, label }));
           },
           controller.signal,
           {
             defaultDir,
             directSave: Boolean(defaultDir),
+            lang: uiLangRef.current,
           },
         );
         if (outcome.saved) {
           showToast(
             mode === 'unique'
-              ? `已导出「${targetDeck.name}」按卡种 ZIP（共 ${totalCards} 张）`
-              : `已导出「${targetDeck.name}」完整 ${totalCards} 张卡图 ZIP`,
+              ? t('app.toastDeckZipUniqueDone', { name: targetDeck.name, count: totalCards })
+              : t('app.toastDeckZipExpandedDone', { name: targetDeck.name, count: totalCards }),
             outcome.filePath,
           );
         }
       } catch (err) {
         const mod = await loadExporterModule().catch(() => null);
         if (mod?.isExportAbortedError(err)) {
-          showToast('已取消卡组 ZIP 导出');
+          showToast(t('app.toastDeckZipCanceled'));
         } else {
           console.error(err);
-          showToast('导出卡组 ZIP 失败，请检查图片资源是否加载完毕');
+          showToast(t('app.toastDeckZipFailed'));
         }
       } finally {
         if (deckZipAbortRef.current === controller) {
@@ -975,7 +1040,7 @@ export default function App() {
         setExportingDeckZip(null);
       }
     },
-    [exportingDeckZip, showToast],
+    [exportingDeckZip, showToast, t],
   );
 
   const handleApplyPresetToCard = useCallback(
@@ -995,6 +1060,7 @@ export default function App() {
                   ...c,
                   presetId: preset.id,
                   side: preset.side,
+                  language: preset.language,
                   cardNumber: `${preset.setCode}-${suffix}`,
                   copyright: preset.copyright,
                   spCopyrightWidth: preset.spCopyrightWidth,
@@ -1009,9 +1075,9 @@ export default function App() {
           ),
         };
       });
-      showToast(`已将「${preset.name}」配置应用到当前卡片`);
+      showToast(t('app.toastPresetApplied', { name: preset.name }));
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleSyncPresetToAllCards = useCallback(
@@ -1020,7 +1086,7 @@ export default function App() {
         (c) => c.presetId === preset.id,
       ).length;
       if (targetCount === 0) {
-        showToast('该系列下暂无已关联卡片');
+        showToast(t('app.toastPresetNoCards'));
         return;
       }
       commitState((prev) => {
@@ -1034,6 +1100,7 @@ export default function App() {
           return {
             ...c,
             side: preset.side,
+            language: preset.language,
             cardNumber: `${preset.setCode}-${suffix}`,
             copyright: preset.copyright,
             spCopyrightWidth: preset.spCopyrightWidth,
@@ -1047,20 +1114,20 @@ export default function App() {
         });
         return changed ? { ...prev, cards: nextCards } : prev;
       });
-      showToast(`已将「${preset.name}」同步至本系列 ${targetCount} 张卡片`);
+      showToast(t('app.toastPresetSynced', { name: preset.name, count: targetCount }));
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleRenumberSeries = useCallback(
     (preset: WSSetPreset) => {
       const preview = renumberSeriesCards(latestStateRef.current.cards, preset);
       if (preview.totalCount === 0) {
-        showToast('该系列下暂无已关联卡片');
+        showToast(t('app.toastPresetNoCards'));
         return;
       }
       if (preview.changedCount === 0 && !preview.reordered) {
-        showToast(`「${preset.name}」编号与顺序已符合 WS 规范`);
+        showToast(t('app.toastSeriesAlreadyValid', { name: preset.name }));
         return;
       }
       commitState((prev) => {
@@ -1069,12 +1136,18 @@ export default function App() {
         return { ...prev, cards: next.cards };
       });
       const inheritNote =
-        preview.inheritedCount > 0 ? `，含 ${preview.inheritedCount} 张高罕承接` : '';
+        preview.inheritedCount > 0
+          ? t('app.toastSeriesInheritedSuffix', { count: preview.inheritedCount })
+          : '';
       showToast(
-        `已为「${preset.name}」规范编号 ${preview.totalCount} 张卡${inheritNote}（可 Ctrl+Z 撤销）`,
+        t('app.toastSeriesRenumbered', {
+          name: preset.name,
+          count: preview.totalCount,
+          suffix: inheritNote,
+        }),
       );
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const runExportPng = useCallback(
@@ -1090,18 +1163,19 @@ export default function App() {
         const outcome = await exportSingleCardPng(cardToExport, DEFAULT_EXPORT_SCALE, {
           defaultDir,
           directSave: !forceDialog && Boolean(defaultDir),
+          lang: uiLangRef.current,
         });
         if (outcome.saved) {
-          showToast('已保存至目标文件夹', outcome.filePath);
+          showToast(t('app.toastSavedToFolder'), outcome.filePath);
         }
       } catch (err) {
         console.error(err);
-        showToast('导出失败，请检查图片资源是否加载完毕');
+        showToast(t('app.toastPngExportFailed'));
       } finally {
         setExportingPng(false);
       }
     },
-    [exportingPng, showToast],
+    [exportingPng, showToast, t],
   );
 
   const handleExportPng = useCallback(() => {
@@ -1118,7 +1192,7 @@ export default function App() {
     zipAbortRef.current = controller;
     const curState = latestStateRef.current;
     const cardsToExport = curState.cards;
-    setExportingBatch('zip: 准备中...');
+    setExportingBatch(`zip: ${t('app.progressPreparing')}`);
     try {
       const { exportDeckZip } = await loadExporterModule();
       const defaultDir = curState.defaultExportDir;
@@ -1126,24 +1200,25 @@ export default function App() {
         cardsToExport,
         DEFAULT_EXPORT_SCALE,
         (cur, total, label) => {
-          setExportingBatch(`zip: 渲染 ${cur}/${total} (${label})`);
+          setExportingBatch(`zip: ${t('app.progressRendering', { cur, total, label })}`);
         },
         controller.signal,
         {
           defaultDir,
           directSave: Boolean(defaultDir),
+          lang: uiLangRef.current,
         },
       );
       if (outcome.saved) {
-        showToast(`已导出 ${cardsToExport.length} 张卡图 ZIP`, outcome.filePath);
+        showToast(t('app.toastBatchZipDone', { count: cardsToExport.length }), outcome.filePath);
       }
     } catch (err) {
       const mod = await loadExporterModule().catch(() => null);
       if (mod?.isExportAbortedError(err)) {
-        showToast('已取消批量 ZIP 导出');
+        showToast(t('app.toastBatchZipCanceled'));
       } else {
         console.error(err);
-        showToast('批量 ZIP 导出失败');
+        showToast(t('app.toastBatchZipFailed'));
       }
     } finally {
       if (zipAbortRef.current === controller) {
@@ -1151,29 +1226,30 @@ export default function App() {
       }
       setExportingBatch(null);
     }
-  }, [exportingBatch, showToast]);
+  }, [exportingBatch, showToast, t]);
 
   const handleExportJson = useCallback(async () => {
     const cur = latestStateRef.current;
     const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     try {
-      showToast('正在打包工程 JSON（内联图片资源）...');
+      showToast(t('app.toastPackingJson'));
       const portable = await inlineStudioImagesForExport(cur);
       const json = JSON.stringify(portable, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const outcome = await saveBlobFile(blob, `ws-studio-backup-${dateStamp}.json`, {
-        filters: [{ name: '工程 JSON 文件', extensions: ['json'] }],
+        title: t('dialog.saveFile'),
+        filters: [{ name: t('dialog.filterJson'), extensions: ['json'] }],
         defaultDir: cur.defaultExportDir,
         directSave: false,
       });
       if (outcome.saved) {
-        showToast(`已导出完整工程 JSON（共 ${cur.cards.length} 张卡片）`, outcome.filePath);
+        showToast(t('app.toastExportJsonDone', { count: cur.cards.length }), outcome.filePath);
       }
     } catch (err) {
       console.error(err);
-      showToast('导出工程 JSON 失败');
+      showToast(t('app.toastExportJsonFailed'));
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   const handleImportJson = useCallback(
     async (file: File) => {
@@ -1181,41 +1257,45 @@ export default function App() {
         const text = await file.text();
         const parsed = JSON.parse(text) as Partial<StudioState> | null;
         if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
-          showToast('无效的工程 JSON：未包含卡片数据');
+          showToast(t('app.toastImportJsonInvalid'));
           return;
         }
         const sanitized = sanitizeStudioState(parsed);
         const imported = await rehydrateImportedStudioImages(sanitized);
         commitState((prev) => ({
           ...imported,
+          uiLanguage: prev.uiLanguage,
           defaultExportDir: prev.defaultExportDir,
         }));
-        showToast(`已导入工程（共 ${imported.cards.length} 张卡片）`);
+        showToast(t('app.toastImportJsonDone', { count: imported.cards.length }));
       } catch (err) {
         console.error(err);
-        showToast('导入工程 JSON 失败，请检查文件格式');
+        showToast(t('app.toastImportJsonFailed'));
       }
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   const handleSelectDefaultExportDir = useCallback(async () => {
-    const chosen = await selectExportDirectory(latestStateRef.current.defaultExportDir);
+    const chosen = await selectExportDirectory(
+      latestStateRef.current.defaultExportDir,
+      t('dialog.selectExportDir'),
+    );
     if (!chosen) return;
     commitState(
       (prev) => ({ ...prev, defaultExportDir: chosen }),
       { recordHistory: false },
     );
-    showToast(`默认导出文件夹已设为：${getFolderLeaf(chosen)}`);
-  }, [commitState, showToast]);
+    showToast(t('app.toastExportDirSet', { leaf: getFolderLeaf(chosen) }));
+  }, [commitState, showToast, t]);
 
   const handleClearDefaultExportDir = useCallback(() => {
     commitState(
       (prev) => ({ ...prev, defaultExportDir: undefined }),
       { recordHistory: false },
     );
-    showToast('已清除默认导出文件夹，导出时将询问保存位置');
-  }, [commitState, showToast]);
+    showToast(t('app.toastExportDirCleared'));
+  }, [commitState, showToast, t]);
 
   const handleToggleTheme = useCallback(() => {
     commitState(
@@ -1342,9 +1422,9 @@ export default function App() {
           cards: nextCards,
         };
       });
-      showToast(`已删除预设「${target.name}」（可 Ctrl+Z 撤销）`);
+      showToast(t('app.toastPresetDeleted', { name: target.name }));
     },
-    [commitState, showToast],
+    [commitState, showToast, t],
   );
 
   // Compute responsive fitScale + manual zoom override
@@ -1440,6 +1520,7 @@ export default function App() {
         }
       }
       if (isTextInput) return;
+      if (!inMaker && playtestOpenRef.current) return;
 
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault();
@@ -1486,12 +1567,12 @@ export default function App() {
 
   const syncLabel =
     syncStatus === 'server'
-      ? '已自动保存'
+      ? translate(uiLanguage, 'app.syncSaved')
       : syncStatus === 'saving'
-        ? '保存中...'
+        ? translate(uiLanguage, 'app.syncSaving')
         : syncStatus === 'error'
-          ? '保存失败'
-          : '本地缓存';
+          ? translate(uiLanguage, 'app.syncError')
+          : translate(uiLanguage, 'app.syncLocal');
 
   const isDesktop = isElectronDesktop();
 
@@ -1503,11 +1584,13 @@ export default function App() {
   }, [activeCard.presetId, state.presets, state.activePresetId]);
 
   return (
+    <I18nProvider lang={uiLanguage} onChange={handleUiLanguageChange}>
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-[var(--sp-stage-bg)] text-[var(--sp-text-primary)]">
       {/* Unified 44px Desktop Title & Toolbar */}
       <StudioToolbar
         workspaceMode={workspaceMode}
-        onWorkspaceModeChange={setWorkspaceMode}
+        playtestOpen={playtestOpen}
+        onWorkspaceModeChange={handleWorkspaceModeChange}
         theme={state.theme}
         leftPanelOpen={leftPanelOpen}
         rightPanelOpen={rightPanelOpen}
@@ -1554,6 +1637,8 @@ export default function App() {
           cards={state.cards}
           presets={state.presets}
           activeDeck={activeDeck}
+          playtestOpen={playtestOpen}
+          onPlaytestOpenChange={setPlaytestOpen}
           onCreateDeck={handleCreateDeck}
           onAddCardToDeck={handleAddCardToDeck}
           onRemoveCardFromDeck={handleRemoveCardFromDeck}
@@ -1624,7 +1709,7 @@ export default function App() {
               {dragOverStage && (
                 <div className="absolute inset-4 rounded-[16px] border-2 border-dashed border-[var(--sp-accent)] bg-[var(--sp-accent-soft)] flex items-center justify-center pointer-events-none">
                   <span className="px-4 py-2 rounded-[10px] bg-[var(--sp-accent)] text-[var(--sp-accent-fg)] text-[13px] font-semibold shadow-md">
-                    松开鼠标导入背景立绘
+                    {translate(uiLanguage, 'app.dropArtworkHint')}
                   </span>
                 </div>
               )}
@@ -1654,16 +1739,20 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => void openExportDirectory(state.defaultExportDir)}
-                      title={`点击打开默认导出文件夹：${state.defaultExportDir}`}
+                      title={translate(uiLanguage, 'app.exportDirTitle', {
+                        dir: state.defaultExportDir,
+                      })}
                       className="truncate max-w-[240px] text-[var(--sp-text-secondary)] hover:text-[var(--sp-accent)] cursor-pointer"
                     >
-                      导出至：{getFolderLeaf(state.defaultExportDir)}
+                      {translate(uiLanguage, 'app.exportToDir', {
+                        leaf: getFolderLeaf(state.defaultExportDir),
+                      })}
                     </button>
                   </>
                 )}
               </div>
               <div className="hidden md:block shrink-0 text-[var(--sp-text-muted)]">
-                拖拽立绘移动 · 滚轮缩放 · Ctrl+V 粘贴图片
+                {translate(uiLanguage, 'app.stageHints')}
               </div>
             </footer>
           </div>
@@ -1705,7 +1794,7 @@ export default function App() {
               className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[var(--sp-accent)] hover:underline cursor-pointer"
             >
               <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>打开文件夹</span>
+              <span>{translate(uiLanguage, 'common.openFolder')}</span>
             </button>
           )}
         </div>
@@ -1725,5 +1814,6 @@ export default function App() {
         </Suspense>
       )}
     </div>
+    </I18nProvider>
   );
 }

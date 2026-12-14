@@ -1,7 +1,9 @@
+import { getStoredUiLanguage, translate } from '../i18n/core';
 import type {
   CardColor,
   CardType,
   TriggerType,
+  UILanguage,
   WSCardData,
   WSDeck,
   WSDeckEntry,
@@ -77,7 +79,9 @@ export function buildCardMap(cards: WSCardData[]): Map<string, WSCardData> {
 export function validateDeck(
   deck: Pick<WSDeck, 'entries'> | null | undefined,
   cardsById: Map<string, WSCardData>,
+  lang?: UILanguage,
 ): DeckValidationSummary {
+  const resolvedLang = lang ?? getStoredUiLanguage();
   let totalCount = 0;
   let climaxCount = 0;
   const typeCounts: Record<CardType, number> = { CH: 0, EV: 0, CX: 0 };
@@ -128,7 +132,10 @@ export function validateDeck(
     if (ids) ids.push(card.id);
     else groupCardIds.set(key, [card.id]);
     if (!groupNames.has(key)) {
-      groupNames.set(key, card.name.trim() || card.cardNumber || '未命名卡片');
+      groupNames.set(
+        key,
+        card.name.trim() || card.cardNumber || translate(resolvedLang, 'common.unnamedCard'),
+      );
     }
   }
 
@@ -139,7 +146,7 @@ export function validateDeck(
       const cardIds = groupCardIds.get(key) ?? [];
       overLimitGroups.push({
         key,
-        displayName: groupNames.get(key) ?? '未命名卡片',
+        displayName: groupNames.get(key) ?? translate(resolvedLang, 'common.unnamedCard'),
         count,
         cardIds,
       });
@@ -182,22 +189,35 @@ export function canAddCardToDeck(
   deck: Pick<WSDeck, 'entries'>,
   card: WSCardData,
   cardsById: Map<string, WSCardData>,
+  lang: UILanguage = 'zh',
 ): AddCardCheckResult {
   const summary = validateDeck(deck, cardsById);
 
   if (summary.totalCount >= WS_DECK_TARGET_TOTAL) {
-    return { allowed: false, reason: `卡组已满 ${WS_DECK_TARGET_TOTAL} 张` };
+    return {
+      allowed: false,
+      reason: translate(lang, 'deckRules.deckFull', { max: WS_DECK_TARGET_TOTAL }),
+    };
   }
 
   if (card.cardType === 'CX' && summary.climaxCount >= WS_DECK_REQUIRED_CLIMAX) {
-    return { allowed: false, reason: `高潮卡最多投入 ${WS_DECK_REQUIRED_CLIMAX} 张` };
+    return {
+      allowed: false,
+      reason: translate(lang, 'deckRules.climaxFull', { max: WS_DECK_REQUIRED_CLIMAX }),
+    };
   }
 
   const key = getCopyLimitGroupKey(card);
   const currentGroupCount = summary.groupCounts.get(key) ?? 0;
   const unlimited = Boolean(card.ignoreCopyLimit) || summary.groupUnlimited.has(key);
   if (!unlimited && currentGroupCount >= WS_DEFAULT_COPY_LIMIT) {
-    return { allowed: false, reason: `同名卡最多投入 ${WS_DEFAULT_COPY_LIMIT} 张` };
+    return {
+      allowed: false,
+      reason: translate(lang, 'deckRules.copyLimit', {
+        name: card.name.trim() || card.cardNumber || translate(lang, 'common.unnamedCard'),
+        max: WS_DEFAULT_COPY_LIMIT,
+      }),
+    };
   }
 
   return { allowed: true };
@@ -263,11 +283,14 @@ export function sortDeckEntries(
   });
 }
 
-export function nextDefaultDeckName(existingDecks: Pick<WSDeck, 'name'>[]): string {
+export function nextDefaultDeckName(
+  existingDecks: Pick<WSDeck, 'name'>[],
+  lang: UILanguage = 'zh',
+): string {
   const used = new Set(existingDecks.map((d) => d.name.trim()));
   for (let i = 1; i <= 999; i += 1) {
-    const candidate = `卡组 ${i}`;
+    const candidate = translate(lang, 'common.defaultDeckName', { index: i });
     if (!used.has(candidate)) return candidate;
   }
-  return `卡组 ${existingDecks.length + 1}`;
+  return translate(lang, 'common.defaultDeckName', { index: existingDecks.length + 1 });
 }

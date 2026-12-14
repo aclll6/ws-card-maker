@@ -1,10 +1,12 @@
 import { createInitialStudioState } from '../data/sampleCards';
+import { getStoredUiLanguage, isValidUiLanguage, translate } from '../i18n';
 import {
   createDefaultCardData,
   DEFAULT_ARTWORK_CONFIG,
   type ArtworkConfig,
   type ArtworkCrop,
   type CardColor,
+  type CardLanguage,
   type CardSide,
   type CardType,
   type CxLogoPosition,
@@ -13,6 +15,7 @@ import {
   type SignatureFinish,
   type StudioState,
   type TriggerType,
+  type UILanguage,
   type WSCardData,
   type WSDeck,
   type WSDeckEntry,
@@ -104,6 +107,10 @@ function sanitizeSide(s: unknown): CardSide {
     : 'weiss';
 }
 
+function sanitizeCardLanguage(val: unknown): CardLanguage | undefined {
+  return val === 'zh' || val === 'ja' || val === 'en' ? val : undefined;
+}
+
 function sanitizeTrigger(t: unknown): TriggerType {
   return typeof t === 'string' && VALID_TRIGGERS.has(t as TriggerType)
     ? (t as TriggerType)
@@ -180,6 +187,7 @@ function sanitizeCard(raw: unknown, index: number): WSCardData {
     cardType: sanitizeCardType(r.cardType),
     color: sanitizeColor(r.color),
     side: sanitizeSide(r.side),
+    language: sanitizeCardLanguage(r.language),
     cardNumber: typeof r.cardNumber === 'string' ? r.cardNumber : base.cardNumber,
     rarity: typeof r.rarity === 'string' ? r.rarity : base.rarity,
     level: levelRaw as 0 | 1 | 2 | 3,
@@ -250,7 +258,9 @@ function sanitizeDeck(
   const d = raw as Partial<WSDeck>;
   const now = new Date().toISOString();
   const name =
-    typeof d.name === 'string' && d.name.trim() ? d.name.trim() : `卡组 ${index + 1}`;
+    typeof d.name === 'string' && d.name.trim()
+      ? d.name.trim()
+      : translate(getStoredUiLanguage(), 'common.defaultDeckName', { index: index + 1 });
 
   const merged = new Map<string, number>();
   if (Array.isArray(d.entries)) {
@@ -282,13 +292,17 @@ function sanitizeDeck(
 function sanitizePreset(raw: unknown, index: number): WSSetPreset | null {
   if (!raw || typeof raw !== 'object') return null;
   const p = raw as Partial<WSSetPreset>;
-  const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim() : `系列 ${index + 1}`;
+  const name =
+    typeof p.name === 'string' && p.name.trim()
+      ? p.name.trim()
+      : translate(getStoredUiLanguage(), 'common.defaultSeriesName', { index: index + 1 });
   const setCode = typeof p.setCode === 'string' && p.setCode.trim() ? p.setCode.trim() : `WS/S0${index + 1}`;
   return {
     id: typeof p.id === 'string' && p.id.trim() ? p.id.trim() : generateId('preset'),
     name,
     setCode,
     side: sanitizeSide(p.side),
+    language: sanitizeCardLanguage(p.language),
     copyright: typeof p.copyright === 'string' ? p.copyright : '',
     spCopyrightWidth:
       p.spCopyrightWidth !== undefined
@@ -375,8 +389,13 @@ export function sanitizeStudioState(state: Partial<StudioState>): StudioState {
       ? state.activeDeckId
       : (decks[0]?.id ?? '');
 
+  const uiLang: UILanguage = isValidUiLanguage(state.uiLanguage)
+    ? state.uiLanguage
+    : getStoredUiLanguage();
+
   return {
     theme: state.theme === 'dark' ? 'dark' : 'light',
+    ...(uiLang !== 'zh' ? { uiLanguage: uiLang } : {}),
     cards,
     presets,
     decks,
@@ -535,7 +554,11 @@ function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error('读取图片文件失败'));
+    reader.onerror = () =>
+      reject(
+        reader.error ??
+          new Error(translate(getStoredUiLanguage(), 'storage.readImageFileFailed')),
+      );
     reader.readAsDataURL(file);
   });
 }
@@ -562,7 +585,9 @@ export async function uploadStudioImage(file: File): Promise<string> {
         }
       } else if (res.status >= 400 && res.status < 500) {
         markBackendUp();
-        let message = `上传失败 (HTTP ${res.status})`;
+        let message = translate(getStoredUiLanguage(), 'storage.uploadFailed', {
+          status: res.status,
+        });
         try {
           const errJson = (await res.json()) as { error?: string };
           if (errJson?.error) message = errJson.error;
@@ -587,7 +612,11 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error('读取图片数据失败'));
+    reader.onerror = () =>
+      reject(
+        reader.error ??
+          new Error(translate(getStoredUiLanguage(), 'storage.readImageDataFailed')),
+      );
     reader.readAsDataURL(blob);
   });
 }

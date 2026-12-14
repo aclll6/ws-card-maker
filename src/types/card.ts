@@ -4,6 +4,8 @@ export type CardColor = 'yellow' | 'green' | 'red' | 'blue';
 
 export type CardSide = 'weiss' | 'schwarz';
 
+export type CardLanguage = 'zh' | 'ja' | 'en';
+
 export type FoilMode = 'none' | 'sp';
 
 export type SignatureFinish = 'gold' | 'silver' | 'holo' | 'original';
@@ -75,6 +77,8 @@ export interface WSCardData {
   cardType: CardType;
   color: CardColor;
   side: CardSide;
+  /** Card face language: Simplified Chinese ('zh', default), Japanese ('ja'), or English ('en') */
+  language?: CardLanguage;
   /** Set / serial identifier e.g. "BD/W95-001" */
   cardNumber: string;
   rarity: string;
@@ -162,8 +166,11 @@ export interface WSDeck {
 
 export type ThemeMode = 'light' | 'dark';
 
+export type UILanguage = 'zh' | 'ja' | 'en';
+
 export interface StudioState {
   theme: ThemeMode;
+  uiLanguage?: UILanguage;
   cards: WSCardData[];
   presets: WSSetPreset[];
   decks: WSDeck[];
@@ -179,6 +186,8 @@ export interface WSSetPreset {
   name: string;
   setCode: string;
   side: CardSide;
+  /** Default card face language for this series preset ('zh' | 'ja' | 'en') */
+  language?: CardLanguage;
   copyright: string;
   /** Optional series-wide SP copyright pill width in logical px */
   spCopyrightWidth?: number;

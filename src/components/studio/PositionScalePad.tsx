@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from 'lucide-react';
+import { useI18n } from '../../i18n';
 
 export interface PositionScalePadProps {
   title: string;
@@ -38,6 +39,7 @@ export const PositionScalePad = memo(function PositionScalePad({
   onReset,
   children,
 }: PositionScalePadProps) {
+  const { t } = useI18n();
   const posRef = useRef({ x: offsetX, y: offsetY });
   useEffect(() => {
     posRef.current = { x: offsetX, y: offsetY };
@@ -121,7 +123,7 @@ export const PositionScalePad = memo(function PositionScalePad({
           onClick={onReset}
           className="text-[11px] font-medium text-[var(--sp-accent)] hover:underline cursor-pointer shrink-0"
         >
-          重置
+          {t('common.reset')}
         </button>
       </div>
 
@@ -137,8 +139,8 @@ export const PositionScalePad = memo(function PositionScalePad({
           <div />
           <button
             type="button"
-            aria-label="向上移动"
-            title="向上 (↑ / Shift+↑)"
+            aria-label={t('pad.moveUp')}
+            title={t('pad.moveUpTitle')}
             onPointerDown={(e) => {
               e.preventDefault();
               startHold(0, -1, e.shiftKey);
@@ -157,8 +159,8 @@ export const PositionScalePad = memo(function PositionScalePad({
 
           <button
             type="button"
-            aria-label="向左移动"
-            title="向左 (← / Shift+←)"
+            aria-label={t('pad.moveLeft')}
+            title={t('pad.moveLeftTitle')}
             onPointerDown={(e) => {
               e.preventDefault();
               startHold(-1, 0, e.shiftKey);
@@ -176,8 +178,8 @@ export const PositionScalePad = memo(function PositionScalePad({
 
           <button
             type="button"
-            aria-label="位置归零"
-            title="位置归零"
+            aria-label={t('pad.center')}
+            title={t('pad.center')}
             onClick={() => onChange({ offsetX: 0, offsetY: 0 })}
             className="sp-btn w-7 h-7 !rounded-[6px] flex items-center justify-center text-[var(--sp-text-muted)] hover:text-[var(--sp-accent)]"
           >
@@ -186,8 +188,8 @@ export const PositionScalePad = memo(function PositionScalePad({
 
           <button
             type="button"
-            aria-label="向右移动"
-            title="向右 (→ / Shift+→)"
+            aria-label={t('pad.moveRight')}
+            title={t('pad.moveRightTitle')}
             onPointerDown={(e) => {
               e.preventDefault();
               startHold(1, 0, e.shiftKey);
@@ -206,8 +208,8 @@ export const PositionScalePad = memo(function PositionScalePad({
           <div />
           <button
             type="button"
-            aria-label="向下移动"
-            title="向下 (↓ / Shift+↓)"
+            aria-label={t('pad.moveDown')}
+            title={t('pad.moveDownTitle')}
             onPointerDown={(e) => {
               e.preventDefault();
               startHold(0, 1, e.shiftKey);
@@ -228,7 +230,7 @@ export const PositionScalePad = memo(function PositionScalePad({
         <div className="flex-1 min-w-0 space-y-1.5">
           <label className="block space-y-1 text-[11px] text-[var(--sp-text-secondary)]">
             <div className="flex items-center justify-between">
-              <span>缩放</span>
+              <span>{t('pad.scale')}</span>
               <span className="sp-num font-medium text-[var(--sp-text-primary)]">
                 {scale.toFixed(2)}×
               </span>

@@ -17,12 +17,14 @@ import {
   X,
 } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useI18n } from '../../i18n';
 import {
   SP_COPYRIGHT_WIDTH_DEFAULT,
   SP_COPYRIGHT_WIDTH_MAX,
   SP_COPYRIGHT_WIDTH_MIN,
   estimateSpCopyrightWidth,
   type CardColor,
+  type CardLanguage,
   type CardSide,
   type WSCardData,
   type WSSetPreset,
@@ -86,6 +88,7 @@ export const StudioSidebar = memo(function StudioSidebar({
   onImportJson,
   onNotice,
 }: StudioSidebarProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<'cards' | 'presets'>('cards');
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(() => new Set());
@@ -212,16 +215,16 @@ export const StudioSidebar = memo(function StudioSidebar({
     try {
       const url = await uploadStudioImage(file);
       onUpdatePreset(activePreset.id, { logoUrl: url }, true);
-      onNotice?.('已更新系列 IP Logo 并同步至该系列卡片');
+      onNotice?.(t('sidebar.noticeLogoUpdated'));
     } catch (err) {
       console.error('Preset logo upload failed:', err);
-      onNotice?.(err instanceof Error ? err.message : '上传 IP Logo 失败');
+      onNotice?.(err instanceof Error ? err.message : t('sidebar.noticeLogoFailed'));
     }
   };
 
   const handleAddPresetTrait = () => {
     if (!activePreset) return;
-    const clean = presetTraitDraft.trim().replace(/^《+|》+$/g, '').trim();
+    const clean = presetTraitDraft.trim().replace(/^[《<]+|[》>]+$/g, '').trim();
     if (!clean) return;
     const existing = activePreset.defaultTraits ?? [];
     if (existing.length >= 30) return;
@@ -257,19 +260,19 @@ export const StudioSidebar = memo(function StudioSidebar({
     setNewCode('');
     setNewCopyright('');
     setCreatingPreset(false);
-    onNotice?.(`已创建系列预设「${preset.name}」`);
+    onNotice?.(t('sidebar.noticePresetCreated', { name: preset.name }));
   };
 
   return (
     <aside
-      aria-label="项目与卡片导航"
+      aria-label={t('sidebar.ariaLabel')}
       className="sp-sidebar w-[248px] shrink-0 h-full border-r border-[var(--sp-border)] flex flex-col overflow-hidden select-none"
     >
       {/* Top Segmented Switch */}
       <div className="px-3 pt-2.5 pb-2 border-b border-[var(--sp-border)]">
         <div
           role="tablist"
-          aria-label="导航视图"
+          aria-label={t('sidebar.navTabsLabel')}
           onKeyDown={handleTabKeyDown}
           className="sp-segmented grid-cols-2 h-[30px]"
         >
@@ -283,7 +286,7 @@ export const StudioSidebar = memo(function StudioSidebar({
             onClick={() => setActiveTab('cards')}
             className="sp-segmented-item text-[12px] flex items-center justify-center gap-1"
           >
-            <span>卡片</span>
+            <span>{t('sidebar.tabCards')}</span>
             <span className="sp-num text-[11px] opacity-70">{cards.length}</span>
           </button>
           <button
@@ -296,7 +299,7 @@ export const StudioSidebar = memo(function StudioSidebar({
             onClick={() => setActiveTab('presets')}
             className="sp-segmented-item text-[12px] flex items-center justify-center gap-1"
           >
-            <span>预设</span>
+            <span>{t('sidebar.tabPresets')}</span>
             <span className="sp-num text-[11px] opacity-70">{presets.length}</span>
           </button>
         </div>
@@ -321,14 +324,14 @@ export const StudioSidebar = memo(function StudioSidebar({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="筛选卡名 / 编号 / 系列"
-                  aria-label="筛选卡片"
+                  placeholder={t('sidebar.searchPlaceholder')}
+                  aria-label={t('sidebar.searchAriaLabel')}
                   className="sp-input w-full h-[28px] pl-7 pr-6 text-[12px]"
                 />
                 {searchQuery && (
                   <button
                     type="button"
-                    aria-label="清空筛选"
+                    aria-label={t('sidebar.clearSearch')}
                     onClick={() => setSearchQuery('')}
                     className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] cursor-pointer"
                   >
@@ -339,11 +342,11 @@ export const StudioSidebar = memo(function StudioSidebar({
               <button
                 type="button"
                 onClick={() => onCreateCard(undefined)}
-                title="新建未归类空白卡片"
+                title={t('sidebar.newUngroupedCardTitle')}
                 className="sp-btn h-[28px] px-2 text-[12px] inline-flex items-center gap-1 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>新建</span>
+                <span>{t('sidebar.newCard')}</span>
               </button>
             </div>
           </div>
@@ -352,7 +355,7 @@ export const StudioSidebar = memo(function StudioSidebar({
           <div className="flex-1 min-h-0 overflow-y-auto sp-scroll px-2 py-2 space-y-1.5">
             {folderGroups.length === 0 && ungroupedCards.length === 0 ? (
               <div className="py-10 text-center text-[12px] text-[var(--sp-text-muted)]">
-                未找到匹配的卡片
+                {t('sidebar.noMatchingCards')}
               </div>
             ) : (
               <>
@@ -393,8 +396,8 @@ export const StudioSidebar = memo(function StudioSidebar({
                         {folderCards.length > 0 && (
                           <button
                             type="button"
-                            title={`按 WS 官方规则一键规范「${preset.name}」编号与排序（颜色→卡种→罕贵→等级→费用→力量，高罕自动承接平卡编号）`}
-                            aria-label={`一键规范 ${preset.name} 编号与排序`}
+                            title={t('sidebar.renumberTitle', { name: preset.name })}
+                            aria-label={t('sidebar.renumberAriaLabel', { name: preset.name })}
                             onClick={(e) => {
                               e.stopPropagation();
                               onRenumberSeries(preset);
@@ -406,8 +409,8 @@ export const StudioSidebar = memo(function StudioSidebar({
                         )}
                         <button
                           type="button"
-                          title={`在「${preset.name}」文件夹内新建卡片（自动应用系列预设）`}
-                          aria-label={`在 ${preset.name} 中新建卡片`}
+                          title={t('sidebar.newCardInFolderTitle', { name: preset.name })}
+                          aria-label={t('sidebar.newCardInFolderAriaLabel', { name: preset.name })}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleCreateInFolder(preset.id);
@@ -428,7 +431,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                               className="w-full px-2 py-2 rounded-[7px] border border-dashed border-[var(--sp-border-strong)] text-[11px] text-[var(--sp-text-muted)] hover:text-[var(--sp-accent)] hover:border-[var(--sp-accent)] flex items-center justify-center gap-1 cursor-pointer transition-colors"
                             >
                               <Plus className="w-3 h-3" aria-hidden="true" />
-                              <span>在此系列新建卡片</span>
+                              <span>{t('sidebar.newCardInSeries')}</span>
                             </button>
                           ) : (
                             folderCards.map((item) => {
@@ -473,12 +476,12 @@ export const StudioSidebar = memo(function StudioSidebar({
                                         {item.cardType}
                                       </span>
                                       <span className="text-[12.5px] font-medium truncate text-[var(--sp-text-primary)]">
-                                        {item.name || '未命名卡片'}
+                                        {item.name || t('common.unnamedCard')}
                                       </span>
                                     </div>
                                     <div className="flex items-center justify-between gap-1 mt-0.5">
                                       <span className="sp-num text-[10.5px] text-[var(--sp-text-muted)] truncate">
-                                        {item.cardNumber || '无编号'} · {item.rarity || '-'}
+                                        {item.cardNumber || t('common.noCardNumber')} · {item.rarity || '-'}
                                       </span>
 
                                       <div
@@ -491,8 +494,10 @@ export const StudioSidebar = memo(function StudioSidebar({
                                       >
                                         <button
                                           type="button"
-                                          title="复制卡片"
-                                          aria-label={`复制 ${item.name || '卡片'}`}
+                                          title={t('sidebar.duplicateCard')}
+                                          aria-label={t('sidebar.duplicateCardAriaLabel', {
+                                            name: item.name || t('common.card'),
+                                          })}
                                           onClick={() => onDuplicateCard(item.id)}
                                           className="p-0.5 rounded-[4px] text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] cursor-pointer"
                                         >
@@ -503,13 +508,17 @@ export const StudioSidebar = memo(function StudioSidebar({
                                             type="button"
                                             title={
                                               confirmDeleteCardId === item.id
-                                                ? '再次点击确认删除卡片'
-                                                : '删除卡片'
+                                                ? t('sidebar.confirmDeleteCardTitle')
+                                                : t('sidebar.deleteCard')
                                             }
                                             aria-label={
                                               confirmDeleteCardId === item.id
-                                                ? `再次点击确认删除 ${item.name || '卡片'}`
-                                                : `删除 ${item.name || '卡片'}`
+                                                ? t('sidebar.confirmDeleteCardAriaLabel', {
+                                                    name: item.name || t('common.card'),
+                                                  })
+                                                : t('sidebar.deleteCardAriaLabel', {
+                                                    name: item.name || t('common.card'),
+                                                  })
                                             }
                                             onClick={() => {
                                               if (confirmDeleteCardId === item.id) {
@@ -526,7 +535,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                                             }`}
                                           >
                                             {confirmDeleteCardId === item.id ? (
-                                              '确认'
+                                              t('common.confirm')
                                             ) : (
                                               <Trash2 className="w-3 h-3" aria-hidden="true" />
                                             )}
@@ -549,7 +558,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                   <div className={folderGroups.length > 0 ? 'pt-1.5 space-y-0.5' : 'space-y-0.5'}>
                     {folderGroups.length > 0 && (
                       <div className="px-2 py-1 text-[10.5px] font-medium text-[var(--sp-text-muted)]">
-                        未归类卡片（{ungroupedCards.length}）
+                        {t('sidebar.ungroupedCards', { count: ungroupedCards.length })}
                       </div>
                     )}
                     {ungroupedCards.map((item) => {
@@ -594,12 +603,12 @@ export const StudioSidebar = memo(function StudioSidebar({
                                 {item.cardType}
                               </span>
                               <span className="text-[12.5px] font-medium truncate text-[var(--sp-text-primary)]">
-                                {item.name || '未命名卡片'}
+                                {item.name || t('common.unnamedCard')}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-1 mt-0.5">
                               <span className="sp-num text-[10.5px] text-[var(--sp-text-muted)] truncate">
-                                {item.cardNumber || '无编号'} · {item.rarity || '-'}
+                                {item.cardNumber || t('common.noCardNumber')} · {item.rarity || '-'}
                               </span>
 
                               <div
@@ -612,8 +621,10 @@ export const StudioSidebar = memo(function StudioSidebar({
                               >
                                 <button
                                   type="button"
-                                  title="复制卡片"
-                                  aria-label={`复制 ${item.name || '卡片'}`}
+                                  title={t('sidebar.duplicateCard')}
+                                  aria-label={t('sidebar.duplicateCardAriaLabel', {
+                                    name: item.name || t('common.card'),
+                                  })}
                                   onClick={() => onDuplicateCard(item.id)}
                                   className="p-0.5 rounded-[4px] text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] cursor-pointer"
                                 >
@@ -624,13 +635,17 @@ export const StudioSidebar = memo(function StudioSidebar({
                                     type="button"
                                     title={
                                       confirmDeleteCardId === item.id
-                                        ? '再次点击确认删除卡片'
-                                        : '删除卡片'
+                                        ? t('sidebar.confirmDeleteCardTitle')
+                                        : t('sidebar.deleteCard')
                                     }
                                     aria-label={
                                       confirmDeleteCardId === item.id
-                                        ? `再次点击确认删除 ${item.name || '卡片'}`
-                                        : `删除 ${item.name || '卡片'}`
+                                        ? t('sidebar.confirmDeleteCardAriaLabel', {
+                                            name: item.name || t('common.card'),
+                                          })
+                                        : t('sidebar.deleteCardAriaLabel', {
+                                            name: item.name || t('common.card'),
+                                          })
                                     }
                                     onClick={() => {
                                       if (confirmDeleteCardId === item.id) {
@@ -647,7 +662,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                                     }`}
                                   >
                                     {confirmDeleteCardId === item.id ? (
-                                      '确认'
+                                      t('common.confirm')
                                     ) : (
                                       <Trash2 className="w-3 h-3" aria-hidden="true" />
                                     )}
@@ -681,7 +696,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                   aria-hidden="true"
                 />
                 <span className="truncate">
-                  {exportingBatch ? exportingBatch.replace(/^zip:\s*/, '') : '批量导出 ZIP'}
+                  {exportingBatch ? exportingBatch.replace(/^zip:\s*/, '') : t('sidebar.batchExportZip')}
                 </span>
               </button>
               {exportingBatch && onCancelExportZip && (
@@ -690,7 +705,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                   onClick={onCancelExportZip}
                   className="sp-btn h-[30px] px-2.5 text-[12px] text-[var(--sp-danger)] shrink-0"
                 >
-                  取消
+                  {t('common.cancel')}
                 </button>
               )}
             </div>
@@ -714,8 +729,8 @@ export const StudioSidebar = memo(function StudioSidebar({
                 onClick={onExportJson}
                 className="sp-btn h-[28px] px-2 text-[11.5px] flex items-center justify-center gap-1"
               >
-                <FileJson className="w-3 h-3 text-[var(--sp-text-secondary)]" aria-hidden="true" />
-                <span>导出 JSON</span>
+                <FileJson className="w-3 h-3 text-[var(--sp-text-secondary)] shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('sidebar.exportJson')}</span>
               </button>
               <button
                 type="button"
@@ -723,8 +738,8 @@ export const StudioSidebar = memo(function StudioSidebar({
                 onClick={() => jsonInputRef.current?.click()}
                 className="sp-btn h-[28px] px-2 text-[11.5px] flex items-center justify-center gap-1"
               >
-                <Upload className="w-3 h-3 text-[var(--sp-text-secondary)]" aria-hidden="true" />
-                <span>导入 JSON</span>
+                <Upload className="w-3 h-3 text-[var(--sp-text-secondary)] shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('sidebar.importJson')}</span>
               </button>
             </div>
           </div>
@@ -738,14 +753,14 @@ export const StudioSidebar = memo(function StudioSidebar({
         >
           <div className="px-3 py-2.5 border-b border-[var(--sp-border)] flex items-center justify-between shrink-0">
             <span className="text-[12px] font-semibold text-[var(--sp-text-secondary)]">
-              IP 系列预设
+              {t('sidebar.seriesPresets')}
             </span>
             <button
               type="button"
               onClick={() => setCreatingPreset((v) => !v)}
               className="text-[11.5px] font-medium text-[var(--sp-accent)] hover:underline cursor-pointer"
             >
-              {creatingPreset ? '取消' : '+ 新建系列'}
+              {creatingPreset ? t('common.cancel') : t('sidebar.newSeries')}
             </button>
           </div>
 
@@ -755,7 +770,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                 type="text"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="系列名称（如：斗罗大陆）"
+                placeholder={t('sidebar.seriesNamePlaceholder')}
                 className="sp-input w-full h-[30px] px-2.5 text-[12px]"
               />
               <div className="grid grid-cols-2 gap-1.5">
@@ -763,7 +778,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                   type="text"
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
-                  placeholder="前缀 (DL/W01)"
+                  placeholder={t('sidebar.seriesCodePlaceholder')}
                   className="sp-input h-[30px] px-2.5 text-[12px] font-mono"
                 />
                 <select
@@ -771,15 +786,15 @@ export const StudioSidebar = memo(function StudioSidebar({
                   onChange={(e) => setNewSide(e.target.value as CardSide)}
                   className="sp-input h-[30px] px-2 text-[12px]"
                 >
-                  <option value="weiss">白翼 Weiß</option>
-                  <option value="schwarz">黑翼 Schwarz</option>
+                  <option value="weiss">{t('ws.side.weiss')}</option>
+                  <option value="schwarz">{t('ws.side.schwarz')}</option>
                 </select>
               </div>
               <input
                 type="text"
                 value={newCopyright}
                 onChange={(e) => setNewCopyright(e.target.value)}
-                placeholder="底部版权文字"
+                placeholder={t('sidebar.copyrightPlaceholder')}
                 className="sp-input w-full h-[30px] px-2.5 text-[12px]"
               />
               <button
@@ -789,16 +804,16 @@ export const StudioSidebar = memo(function StudioSidebar({
                 className="sp-btn-primary w-full h-[30px] text-[12px] flex items-center justify-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>保存并切换预设</span>
+                <span>{t('sidebar.saveAndSwitchPreset')}</span>
               </button>
             </div>
           ) : presets.length === 0 ? (
             <div className="px-4 py-10 text-center space-y-1.5">
               <p className="text-[12px] font-medium text-[var(--sp-text-secondary)]">
-                暂无系列预设
+                {t('sidebar.noPresets')}
               </p>
               <p className="text-[11px] text-[var(--sp-text-muted)] leading-relaxed">
-                点击右上角「+ 新建系列」保存常用编号前缀、阵营、版权与 IP Logo
+                {t('sidebar.noPresetsHint')}
               </p>
             </div>
           ) : (
@@ -826,8 +841,8 @@ export const StudioSidebar = memo(function StudioSidebar({
                       </span>
                     </div>
                     <div className="text-[11px] text-[var(--sp-text-muted)] mt-0.5 flex items-center justify-between">
-                      <span>{preset.side === 'weiss' ? '白翼 Weiß' : '黑翼 Schwarz'}</span>
-                      <span className="sp-num">{count} 张卡</span>
+                      <span>{preset.side === 'weiss' ? t('ws.side.weiss') : t('ws.side.schwarz')}</span>
+                      <span className="sp-num">{t('sidebar.cardCount', { count })}</span>
                     </div>
                   </button>
                 );
@@ -839,68 +854,70 @@ export const StudioSidebar = memo(function StudioSidebar({
             <div className="p-3 space-y-3">
               {/* Apply / Sync / Renumber Actions */}
               <div className="space-y-1.5">
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onApplyPresetToCard(activePreset)}
-                    className="sp-btn h-[28px] px-2 text-[11px] truncate"
-                    title="将此系列预设绑定并应用到当前选中的卡片"
-                  >
-                    应用到当前卡
-                  </button>
-                  <button
-                    type="button"
-                    disabled={activePresetCardCount === 0}
-                    onClick={() => onSyncPresetToAllCards(activePreset)}
-                    className="sp-btn h-[28px] px-2 text-[11px] inline-flex items-center justify-center gap-1 truncate"
-                    title="将名称/前缀/阵营/版权/Logo 同步到本系列全部卡片"
-                  >
-                    <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span className="sp-num truncate">同步全部({activePresetCardCount})</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onApplyPresetToCard(activePreset)}
+                  className="sp-btn w-full h-[28px] px-2 text-[11px] truncate"
+                  title={t('sidebar.applyToCurrentCardTitle')}
+                >
+                  {t('sidebar.applyToCurrentCard')}
+                </button>
+                <button
+                  type="button"
+                  disabled={activePresetCardCount === 0}
+                  onClick={() => onSyncPresetToAllCards(activePreset)}
+                  className="sp-btn w-full h-[28px] px-2 text-[11px] inline-flex items-center justify-center gap-1 truncate"
+                  title={t('sidebar.syncAllTitle')}
+                >
+                  <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span className="sp-num truncate">
+                    {t('sidebar.syncAll', { count: activePresetCardCount })}
+                  </span>
+                </button>
                 <button
                   type="button"
                   disabled={activePresetCardCount === 0}
                   onClick={() => onRenumberSeries(activePreset)}
                   className="sp-btn w-full h-[28px] px-2 text-[11px] inline-flex items-center justify-center gap-1.5"
-                  title="按 WS 官方规则重排编号（颜色→卡种→罕贵→等级→费用→力量，TD/PR 自动 T/P 前缀，SR/RRR/OFR/SP/SSP/SEC 自动承接同名平卡编号）"
+                  title={t('sidebar.renumberBtnTitle')}
                 >
                   <ListOrdered className="w-3.5 h-3.5 shrink-0 text-[var(--sp-accent)]" aria-hidden="true" />
-                  <span className="sp-num truncate">一键规范编号与排序 ({activePresetCardCount})</span>
+                  <span className="sp-num truncate">
+                    {t('sidebar.renumberBtn', { count: activePresetCardCount })}
+                  </span>
                 </button>
               </div>
 
               {/* Editable Preset Fields */}
               <div className="pt-2.5 border-t border-[var(--sp-border)] space-y-2">
                 <div className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                  编辑预设信息
+                  {t('sidebar.editPresetInfo')}
                 </div>
                 <input
                   type="text"
-                  aria-label="预设系列名称"
+                  aria-label={t('sidebar.presetNameLabel')}
                   value={activePreset.name}
                   onChange={(e) =>
                     onUpdatePreset(activePreset.id, { name: e.target.value })
                   }
-                  placeholder="系列名称"
+                  placeholder={t('sidebar.seriesNameSimplePlaceholder')}
                   className="sp-input w-full h-[28px] px-2 text-[12px]"
                 />
                 <div className="grid grid-cols-2 gap-1.5">
                   <input
                     type="text"
-                    aria-label="预设编号前缀"
+                    aria-label={t('sidebar.presetCodeLabel')}
                     value={activePreset.setCode}
                     onChange={(e) =>
                       onUpdatePreset(activePreset.id, {
                         setCode: e.target.value.toUpperCase(),
                       })
                     }
-                    placeholder="前缀 (DL/W01)"
+                    placeholder={t('sidebar.seriesCodePlaceholder')}
                     className="sp-input h-[28px] px-2 text-[11.5px] font-mono"
                   />
                   <select
-                    aria-label="预设阵营"
+                    aria-label={t('sidebar.presetSideLabel')}
                     value={activePreset.side}
                     onChange={(e) =>
                       onUpdatePreset(activePreset.id, {
@@ -909,24 +926,60 @@ export const StudioSidebar = memo(function StudioSidebar({
                     }
                     className="sp-input h-[28px] px-1.5 text-[11.5px]"
                   >
-                    <option value="weiss">白翼 Weiß</option>
-                    <option value="schwarz">黑翼 Schwarz</option>
+                    <option value="weiss">{t('ws.side.weiss')}</option>
+                    <option value="schwarz">{t('ws.side.schwarz')}</option>
                   </select>
+                </div>
+                <div className="space-y-1">
+                  <div className="text-[11px] text-[var(--sp-text-secondary)]">
+                    {t('sidebar.defaultCardLang')}
+                  </div>
+                  <div
+                    className="sp-segmented grid-cols-3 h-[26px] w-full"
+                    role="group"
+                    aria-label={t('sidebar.presetCardLangLabel')}
+                  >
+                    {(
+                      [
+                        { value: 'zh', label: '简中' },
+                        { value: 'ja', label: '日本語' },
+                        { value: 'en', label: 'EN' },
+                      ] as const
+                    ).map((lang) => (
+                      <button
+                        key={lang.value}
+                        type="button"
+                        aria-pressed={(activePreset.language ?? 'zh') === lang.value}
+                        onClick={() =>
+                          onUpdatePreset(activePreset.id, {
+                            language: (lang.value === 'zh' ? undefined : lang.value) as
+                              | CardLanguage
+                              | undefined,
+                          })
+                        }
+                        className="sp-segmented-item text-[10.5px]"
+                      >
+                        {lang.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <input
                   type="text"
-                  aria-label="预设底部版权文字"
+                  aria-label={t('sidebar.presetCopyrightLabel')}
                   value={activePreset.copyright}
                   onChange={(e) =>
                     onUpdatePreset(activePreset.id, { copyright: e.target.value })
                   }
-                  placeholder="底部版权文字"
+                  placeholder={t('sidebar.copyrightPlaceholder')}
                   className="sp-input w-full h-[28px] px-2 text-[11.5px]"
                 />
                 <div className="pt-0.5 space-y-1">
-                  <div className="flex items-center justify-between gap-1 text-[11px]">
-                    <span className="text-[var(--sp-text-secondary)]">SSP 版权框长度</span>
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
+                    <span className="text-[var(--sp-text-secondary)]">
+                      {t('sidebar.spCopyrightWidth')}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span className="sp-num text-[10.5px] text-[var(--sp-text-primary)]">
                         {activePreset.spCopyrightWidth ?? SP_COPYRIGHT_WIDTH_DEFAULT}px
                       </span>
@@ -943,9 +996,9 @@ export const StudioSidebar = memo(function StudioSidebar({
                           )
                         }
                         className="sp-btn h-[20px] px-1.5 text-[10px] disabled:opacity-40"
-                        title="按当前系列版权文字长度自动贴合 SSP 版权框并同步本系列卡片"
+                        title={t('sidebar.presetFitTextTitle')}
                       >
-                        贴合文字
+                        {t('sidebar.fitText')}
                       </button>
                       {activePreset.spCopyrightWidth !== undefined && (
                         <button
@@ -959,14 +1012,14 @@ export const StudioSidebar = memo(function StudioSidebar({
                           }
                           className="text-[10px] text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] cursor-pointer"
                         >
-                          重置
+                          {t('common.reset')}
                         </button>
                       )}
                     </div>
                   </div>
                   <input
                     type="range"
-                    aria-label="预设 SSP 版权框长度"
+                    aria-label={t('sidebar.presetSpCopyrightWidthLabel')}
                     min={SP_COPYRIGHT_WIDTH_MIN}
                     max={SP_COPYRIGHT_WIDTH_MAX}
                     step={2}
@@ -987,10 +1040,10 @@ export const StudioSidebar = memo(function StudioSidebar({
               <div className="pt-2.5 border-t border-[var(--sp-border)] space-y-2">
                 <div className="flex items-center justify-between text-[11.5px]">
                   <span className="font-medium text-[var(--sp-text-secondary)]">
-                    系列特征
+                    {t('sidebar.seriesTraits')}
                   </span>
                   <span className="sp-num text-[10.5px] text-[var(--sp-text-muted)]">
-                    {(activePreset.defaultTraits ?? []).length} 个
+                    {t('sidebar.traitCount', { count: (activePreset.defaultTraits ?? []).length })}
                   </span>
                 </div>
 
@@ -1001,10 +1054,10 @@ export const StudioSidebar = memo(function StudioSidebar({
                         key={trait}
                         className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[11px] font-medium bg-[var(--sp-accent-soft)] text-[var(--sp-accent)]"
                       >
-                        <span>《{trait}》</span>
+                        <span>{t('ws.traitWrap', { trait })}</span>
                         <button
                           type="button"
-                          aria-label={`移除系列特征 ${trait}`}
+                          aria-label={t('sidebar.removeSeriesTrait', { trait })}
                           onClick={() => handleRemovePresetTrait(trait)}
                           className="hover:opacity-75 cursor-pointer"
                         >
@@ -1018,7 +1071,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                 <div className="flex gap-1">
                   <input
                     type="text"
-                    aria-label="添加系列特征"
+                    aria-label={t('sidebar.addSeriesTraitLabel')}
                     value={presetTraitDraft}
                     onChange={(e) => setPresetTraitDraft(e.target.value)}
                     onKeyDown={(e) => {
@@ -1028,7 +1081,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                         handleAddPresetTrait();
                       }
                     }}
-                    placeholder="输入系列特征后回车..."
+                    placeholder={t('sidebar.seriesTraitPlaceholder')}
                     className="sp-input flex-1 min-w-0 h-[26px] px-2 text-[11.5px]"
                   />
                   <button
@@ -1036,7 +1089,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                     onClick={handleAddPresetTrait}
                     className="sp-btn h-[26px] px-2 text-[11px] shrink-0"
                   >
-                    添加
+                    {t('common.add')}
                   </button>
                 </div>
               </div>
@@ -1045,7 +1098,7 @@ export const StudioSidebar = memo(function StudioSidebar({
               <div className="pt-2.5 border-t border-[var(--sp-border)] space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11.5px] font-medium text-[var(--sp-text-secondary)]">
-                    系列 IP Logo
+                    {t('sidebar.seriesLogo')}
                   </span>
                   {activePreset.logoUrl && (
                     <button
@@ -1055,7 +1108,7 @@ export const StudioSidebar = memo(function StudioSidebar({
                       }
                       className="text-[11px] font-medium text-[var(--sp-danger)] hover:underline cursor-pointer"
                     >
-                      移除
+                      {t('common.remove')}
                     </button>
                   )}
                 </div>
@@ -1084,12 +1137,16 @@ export const StudioSidebar = memo(function StudioSidebar({
                   className="sp-btn w-full h-[28px] px-2.5 text-[11.5px] flex items-center justify-center gap-1.5"
                 >
                   <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{activePreset.logoUrl ? '更换系列 Logo' : '上传透明 Logo'}</span>
+                  <span>
+                    {activePreset.logoUrl
+                      ? t('sidebar.changeSeriesLogo')
+                      : t('sidebar.uploadTransparentLogo')}
+                  </span>
                 </button>
 
                 {activePreset.logoUrl && (
                   <PositionScalePad
-                    title="整套 Logo 位置"
+                    title={t('sidebar.seriesLogoPositionTitle')}
                     offsetX={activePreset.logoOffsetX ?? 0}
                     offsetY={activePreset.logoOffsetY ?? 0}
                     scale={activePreset.logoScale ?? 1}
@@ -1127,9 +1184,11 @@ export const StudioSidebar = memo(function StudioSidebar({
                       )
                     }
                   >
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--sp-border)] text-[11px]">
-                      <span className="text-[var(--sp-text-secondary)]">高潮位置</span>
-                      <div className="sp-segmented grid-cols-3 h-[24px] w-[150px]">
+                    <div className="flex items-center justify-between pt-2 border-t border-[var(--sp-border)] text-[11px] gap-1.5">
+                      <span className="text-[var(--sp-text-secondary)] shrink-0">
+                        {t('sidebar.cxLogoPositionShort')}
+                      </span>
+                      <div className="sp-segmented grid-cols-3 h-[24px] flex-1 max-w-[152px]">
                         {(['right', 'left', 'top-right'] as const).map((pos) => (
                           <button
                             key={pos}
@@ -1138,9 +1197,13 @@ export const StudioSidebar = memo(function StudioSidebar({
                             onClick={() =>
                               onUpdatePreset(activePreset.id, { cxLogoPosition: pos }, true)
                             }
-                            className="sp-segmented-item text-[10.5px]"
+                            className="sp-segmented-item text-[10px] px-1 truncate"
                           >
-                            {pos === 'right' ? '右下' : pos === 'left' ? '左下' : '右上'}
+                            {pos === 'right'
+                              ? t('sidebar.posBottomRight')
+                              : pos === 'left'
+                                ? t('sidebar.posBottomLeft')
+                                : t('sidebar.posTopRight')}
                           </button>
                         ))}
                       </div>
@@ -1170,8 +1233,8 @@ export const StudioSidebar = memo(function StudioSidebar({
                   <Trash2 className="w-3 h-3" aria-hidden="true" />
                   <span>
                     {confirmDeletePresetId === activePreset.id
-                      ? `再次点击确认删除「${activePreset.name}」`
-                      : '删除此系列预设'}
+                      ? t('sidebar.confirmDeletePreset', { name: activePreset.name })
+                      : t('sidebar.deletePreset')}
                   </span>
                 </button>
               </div>

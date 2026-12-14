@@ -568,16 +568,20 @@ export function createStudioServer(options: StudioServerOptions = {}): StudioSer
         });
       });
     },
-    stop() {
-      return new Promise((resolve) => {
-        if (!server) {
-          resolve();
-          return;
-        }
-        const srv = server;
-        server = null;
-        srv.close(() => resolve());
-      });
+    async stop() {
+      const srv = server;
+      server = null;
+      if (srv) {
+        await new Promise<void>((resolve) => {
+          const forceTimer = setTimeout(() => resolve(), 1200);
+          srv.close(() => {
+            clearTimeout(forceTimer);
+            resolve();
+          });
+        });
+      }
+      // Always flush any in-flight atomic studio-state.json write before process exit
+      await stateWriteChain.catch(() => {});
     },
   };
 }

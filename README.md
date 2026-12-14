@@ -1,6 +1,8 @@
 # WS Card Maker
 
-面向 **黑白双翼（Weiß Schwarz）简体中文版** 的桌面端自制卡图制作与卡组构筑工具。
+**English** | [简体中文](./README.zh-CN.md)
+
+A desktop custom card maker, deck builder, and solo playtest sandbox for **Weiß Schwarz**, supporting Simplified Chinese, Japanese, and English card faces as well as a trilingual UI.
 
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript&logoColor=white)
@@ -9,116 +11,127 @@
 
 ---
 
-## 功能特性
+## Features
 
 ### WS Card Maker
 
-- 支持角色、事件、高潮三种卡牌类型，覆盖白翼 / 黑翼、四色属性与平卡 / SSP 卡面样式。
-- 自动解析简体中文能力时机、触发图标、费用带圈数字、横置 / 竖置 / 倒置状态、关键字加粗与红字技能名。
-- 效果栏支持字号自适应排版、文本加粗，以及高潮卡主触发对应的默认通用效果填充。
-- 支持按系列文件夹管理卡片与系列预设，统一配置编号前缀、阵营、版权文字、Logo 位置缩放与常用特征池。
-- 支持立绘拖拽平移、滚轮缩放、水平镜像、自由裁切、剪贴板粘贴与 SSP 签名叠加。
-- 内嵌字体离线导出高清 PNG，单张控制在 5 MB 以内，支持默认导出目录一键保存。
+- Supports Character, Event, and Climax card types across Weiß / Schwarz sides, all four colors, Standard / SSP styles, and Simplified Chinese / Japanese / English card faces.
+- Automatically parses trilingual ability timings, trigger icons, circled stock costs, Stand / Rest / Reverse states, bold keywords, English italicized reminder text, and red skill names.
+- Auto-fits effect box typography, supports bold and red inline styling, and auto-fills official default Climax effect text per primary trigger in all three languages.
+- Organizes cards by series folders and presets with shared default card language, set code prefix, side, copyright line, logo placement, trait pool, and one-click official series numbering.
+- Supports artwork drag-to-pan, wheel zoom, horizontal flip, free crop, clipboard paste, and SSP signature overlays.
+- Exports offline high-resolution PNGs with subsetted embedded fonts under 5 MB per card, with one-click saving to a default export folder.
 
 ### WS Deck Builder
 
-- 顶栏一键切换制卡与卡组构筑模式，提供左栏详图预览、中栏卡组编辑与右栏卡池筛选三栏布局。
-- 实时统计总张数、高潮卡数量、Lv.0–3 等级曲线、四色占比与触发图标分布，并按 WS 规则校验 50 张上限、8 张高潮与 4 张同名限制。
-- 支持多卡组管理、展开 / 堆叠视图切换、一键排序、拖拽增删与右键快捷操作。
-- 支持导出堆叠版卡表总览大图 PNG、按卡种 ZIP 与完整展开卡图 ZIP。
+- Instant toolbar switching between Card Maker and Deck Builder, with live Simplified Chinese / Japanese / English UI switching.
+- Three-pane workspace with live card detail preview, deck editor, and filterable card pool, displaying card count, Climax count, Lv.0–3 curve, color ratio, trigger breakdown, and official 50-card / 8-Climax / 4-copy deck validation.
+- Supports multiple decks, expanded / stacked views, one-click sorting, drag-and-drop editing, and right-click shortcuts.
+- Exports stacked Deck Overview Sheet PNGs, per-card ZIP archives, and full expanded deck ZIP archives.
+- Includes a built-in **Playtest** entry point to launch the current deck directly into the solo playtest sandbox.
+
+### WS Solo Playtest Sandbox
+
+- Follows official Weiß Schwarz playmat layout and card proportions: Climax Area, sideways stacked Stock, 3 Center Stage + 2 Back Stage slots, Memory, Deck, Waiting Room, Level, 7-slot draggable Clock, and Hand, with live total and Climax counters.
+- Supports going 1st / 2nd switching, full turn-phase progression, and soft play-requirement checks with one-click force play for custom effects.
+- Automates core Weiß Schwarz rules: global +1000 Power / +1 Soul Climax buff, attack trigger checks and turn Soul totals, damage simulation with Climax cancellation, interrupt Refresh with refresh penalty, and 7-card Clock Level Up selection.
+- Provides top-deck peek, draw, mill 1, self-clock, Brainstorm 4 / 5, searchable zone modals, temporary Power / Soul / Marker adjustments, and clickable match-log rewind to any prior state.
 
 ---
 
-## 效果文本语法
+## Effect Text Syntax
 
-| 类别 | 语法示例 |
+| Category | Examples |
 | :--- | :--- |
-| 能力时机 | `[永]` `[自]` `[起]` / `【永】` `【自】` `【起】` |
-| 联动与限次 | `【高潮联动】` `[联动]` `[回放]` `[游戏1]` `[回合1]`~`[回合3]` |
-| 费用 | `(0)`~`(20)`、`（1）`、`⓪`~`⑳` |
-| 状态 | `[竖置]` `[横置]` `[倒置]` `[休息]` |
-| 触发标记 | `[魂]` `[回归]` `[门]` `[抽取]` `[储备]` `[返回]` `[射击]` `[宝物]` `[待机]` `[选择]` `[机会]` `[探索]` `[焦点]` `[恢复]` |
-| 关键字 | `[经验]` `[集中]` `[共鸣]` `[记忆]` `[继承]` `[应援]` `[再演]` `[羁绊]` `[大活跃]` `[加速]` `[切换]` `[闹铃]` `[助太刀3000 等级2]` `[链接:名称]` `[链接]` |
-| 样式引用 | `**加粗**`、`[红:文字]`、`《特征》`、`「卡名」` |
+| Timing | `[CONT]` `[AUTO]` `[ACT]` / `[永]` `[自]` `[起]` / `【永】` `【自】` `【起】` |
+| Combo & Limit | `[CXCOMBO]` `【CXコンボ】` `【高潮联动】` `[Replay]` `[回放]` `[1/Game]` `[游戏1]` `[1/Turn]`~`[3/Turn]` |
+| Stock Cost | `(0)`~`(20)`, `（1）`, `⓪`~`⑳` |
+| State | `[Stand]` `[Rest]` `[Reverse]` / `【スタンド】` `【レスト】` `【リバース】` / `[竖置]` `[横置]` `[倒置]` |
+| Trigger Icons | `[Soul]` `[Comeback]` `[Gate]` `[Draw]` `[Pool]` `[Return]` `[Shot]` `[Treasure]` `[Standby]` `[Choice]` `[Chance]` `[Discovery]` `[Focus]` `[Recovery]` |
+| Keywords | `[Experience]` `[Brainstorm]` `[Resonance]` `[Memory]` `[Inheritance]` `[Assist]` `[Encore]` `[Bond]` `[Great Performance]` `[Accelerate]` `[Shift]` `[Alarm]` `[Backup 3000, Level 2]` `[Link:Name]` |
+| Formatting | `**bold**`, `[Red:Text]` / `【赤：文字】` / `[红:文字]`, `<<Trait>>` / `《特征》`, `「Card Name」`, English `(...)` auto-italic |
 
 ---
 
-## 快捷键
+## Shortcuts
 
-| 操作 | 功能 |
+| Shortcut | Action |
 | :--- | :--- |
-| `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | 撤销 / 重做 |
-| `Ctrl+E` | 导出当前卡片 |
-| `Ctrl+N` | 新建卡片 |
-| `Ctrl+V` | 粘贴剪贴板图片作为立绘 |
-| `Ctrl+B` | 加粗选中效果文本 |
-| `Ctrl+1` / `Ctrl+2` | 切换左右侧边栏 |
-| `Ctrl+0` / `Ctrl++` / `Ctrl+-` | 画布适配 / 放大 / 缩小 |
+| `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | Undo / Redo |
+| `Ctrl+E` | Export current card |
+| `Ctrl+N` | Create new card |
+| `Ctrl+V` | Paste clipboard image as artwork |
+| `Ctrl+B` | Toggle bold on selected effect text |
+| `Ctrl+1` / `Ctrl+2` | Toggle left / right sidebar |
+| `Ctrl+0` / `Ctrl++` / `Ctrl+-` | Fit / Zoom in / Zoom out canvas |
+| `Space` | Advance to next phase in Playtest |
+| `Esc` | Clear selection or close modal in Playtest |
 
 ---
 
-## 快速开始
+## Getting Started
 
-环境要求：Node.js 20+
+Requirement: Node.js 20+
 
 ```bash
 npm install
 ```
 
-### 本地开发
+### Development
 
 ```bash
-# 网页开发模式
+# Web development mode
 npm run dev:all
 
-# Electron 桌面开发模式
+# Electron desktop development mode
 npm run desktop:dev
 ```
 
-### 构建与打包
+### Build & Package
 
 ```bash
-# 前端构建
+# Build frontend
 npm run build
 
-# 编译 Electron 主进程
+# Build Electron main & preload bundles
 npm run desktop:build
 
-# 打包 Windows 便携版
+# Package Windows portable build
 npm run desktop:pack
+
+# Whitelisted incremental sync to existing unpacked build
+node scripts/pack-electron.mjs --sync
 ```
 
-### 测试与校验
+### Testing & Verification
 
 ```bash
-npm run test:parser
-npm run test:deck
-npm run test:series
-npm run verify:assets
+npm test
 npm run typecheck
 ```
 
 ---
 
-## 项目结构
+## Project Structure
 
 ```text
 ws-card-maker/
-├── electron/        # Electron 主进程与 preload
-├── server/          # 本地 Express 持久化与资源服务
+├── electron/        # Electron main process & preload
+├── server/          # Local Express persistence & asset server
 ├── src/
-│   ├── components/  # 画布、制卡器与卡组构筑组件
-│   ├── parser/      # 效果文本解析器
-│   ├── utils/       # 卡组规则、素材路由、缩略图缓存与导出模块
-│   └── types/       # TypeScript 类型定义
-├── public/assets/   # 卡框、图标、字体与 HarfBuzz WASM
-├── scripts/         # 构建打包与校验脚本
-└── docs/            # 设计文档
+│   ├── components/  # Canvas, Card Maker, Deck Builder, and Playtest UI
+│   ├── i18n/        # Simplified Chinese / Japanese / English UI dictionaries
+│   ├── parser/      # Trilingual effect text parser
+│   ├── utils/       # Deck rules, playtest engine, asset routing, thumbnail cache, exporter
+│   └── types/       # TypeScript type definitions
+├── public/assets/   # Card frames, icons, fonts, and HarfBuzz WASM
+├── scripts/         # Build, packaging, and asset verification scripts
+└── docs/            # Design specifications
 ```
 
 ---
 
-## 致谢与免责声明
+## Acknowledgements & Disclaimer
 
-- 基础卡框规格参考自 [ronelm2000/weiss-mse-plugin](https://github.com/ronelm2000/weiss-mse-plugin)。
-- 本项目为非官方同人创作工具。*Weiß Schwarz* 相关商标与设定归原版权方所有。
+- Base card frame layout references [ronelm2000/weiss-mse-plugin](https://github.com/ronelm2000/weiss-mse-plugin).
+- This is an unofficial fan-made tool. *Weiß Schwarz* and all related trademarks belong to their respective copyright holders.

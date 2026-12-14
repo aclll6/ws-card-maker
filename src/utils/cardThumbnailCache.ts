@@ -48,6 +48,7 @@ export function computeCardRenderHash(card: WSCardData): string {
     card.cardType,
     card.color,
     card.side,
+    card.language ?? 'zh',
     card.cardNumber,
     card.rarity,
     card.level,

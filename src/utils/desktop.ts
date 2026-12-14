@@ -20,6 +20,7 @@ export interface SaveFileOutcome {
 }
 
 export interface SaveBlobOptions {
+  title?: string;
   filters?: Array<{ name: string; extensions: string[] }>;
   defaultDir?: string;
   directSave?: boolean;
@@ -41,6 +42,7 @@ export async function saveBlobFile(
       defaultName,
       defaultDir: options?.defaultDir,
       directSave: options?.directSave,
+      title: options?.title,
       filters: options?.filters,
       dataBase64,
     });
@@ -64,9 +66,12 @@ export async function saveBlobFile(
   }
 }
 
-export async function selectExportDirectory(currentDir?: string): Promise<string | null> {
+export async function selectExportDirectory(
+  currentDir?: string,
+  title?: string,
+): Promise<string | null> {
   if (typeof window !== 'undefined' && window.wsDesktop?.selectDirectory) {
-    const res = await window.wsDesktop.selectDirectory(currentDir);
+    const res = await window.wsDesktop.selectDirectory(currentDir, title);
     if (!res.canceled && res.dirPath) {
       return res.dirPath;
     }

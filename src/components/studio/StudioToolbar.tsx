@@ -9,6 +9,7 @@ import {
   FlipHorizontal2,
   FolderCog,
   FolderOpen,
+  Globe,
   Image as ImageIcon,
   Layers,
   LayoutGrid,
@@ -31,7 +32,8 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { WSDeck } from '../../types/card';
+import { useI18n } from '../../i18n';
+import type { UILanguage, WSDeck } from '../../types/card';
 import {
   isElectronDesktop,
   openExportDirectory,
@@ -43,6 +45,7 @@ export type WorkspaceMode = 'maker' | 'deck';
 
 export interface StudioToolbarProps {
   workspaceMode: WorkspaceMode;
+  playtestOpen?: boolean;
   onWorkspaceModeChange: (mode: WorkspaceMode) => void;
   theme: 'light' | 'dark';
   leftPanelOpen: boolean;
@@ -124,6 +127,7 @@ function hidePopoverSafe(el: HTMLDivElement | null): void {
 
 export const StudioToolbar = memo(function StudioToolbar({
   workspaceMode,
+  playtestOpen = false,
   onWorkspaceModeChange,
   theme,
   leftPanelOpen,
@@ -165,6 +169,7 @@ export const StudioToolbar = memo(function StudioToolbar({
   onCancelExportDeckZip,
 }: StudioToolbarProps) {
   const isDesktop = isElectronDesktop();
+  const { lang, setLang, t } = useI18n();
   const [isMaximized, setIsMaximized] = useState(false);
   const [renamingDeckId, setRenamingDeckId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
@@ -173,11 +178,14 @@ export const StudioToolbar = memo(function StudioToolbar({
   const leftZoneRef = useRef<HTMLDivElement>(null);
   const rightZoneRef = useRef<HTMLDivElement>(null);
   const centerZoneRef = useRef<HTMLDivElement>(null);
+  const langBtnRef = useRef<HTMLButtonElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
   const moreBtnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const deckExportBtnRef = useRef<HTMLButtonElement>(null);
   const deckExportMenuRef = useRef<HTMLDivElement>(null);
   const [centerLeftPx, setCenterLeftPx] = useState<number | null>(null);
+  const [centerMaxWidthPx, setCenterMaxWidthPx] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isDesktop || !window.wsDesktop) return;
@@ -209,13 +217,31 @@ export const StudioToolbar = memo(function StudioToolbar({
     hidePopoverSafe(menuRef.current);
   }, []);
 
+  const closeLangMenu = useCallback(() => {
+    hidePopoverSafe(langMenuRef.current);
+  }, []);
+
   const closeDeckExportMenu = useCallback(() => {
     hidePopoverSafe(deckExportMenuRef.current);
   }, []);
 
   useEffect(() => {
     closeDeckExportMenu();
-  }, [workspaceMode, closeDeckExportMenu]);
+    closeLangMenu();
+  }, [workspaceMode, closeDeckExportMenu, closeLangMenu]);
+
+  useEffect(() => {
+    const langMenu = langMenuRef.current;
+    if (!langMenu) return;
+    const onBeforeToggle = (e: Event) => {
+      const te = e as ToggleEvent;
+      if (te.newState === 'open') {
+        positionPopoverRelativeTo(langBtnRef.current, langMenu, 148);
+      }
+    };
+    langMenu.addEventListener('beforetoggle', onBeforeToggle);
+    return () => langMenu.removeEventListener('beforetoggle', onBeforeToggle);
+  }, []);
 
   // Position popovers on native `beforetoggle` so declarative `popoverTarget` toggles open & closed cleanly
   useEffect(() => {
@@ -248,6 +274,10 @@ export const StudioToolbar = memo(function StudioToolbar({
 
   useEffect(() => {
     const onResize = () => {
+      const langMenu = langMenuRef.current;
+      if (langMenu && langMenu.matches(':popover-open')) {
+        positionPopoverRelativeTo(langBtnRef.current, langMenu, 148);
+      }
       const menu = menuRef.current;
       if (menu && menu.matches(':popover-open')) {
         positionPopoverRelativeTo(moreBtnRef.current, menu, 228);
@@ -278,6 +308,7 @@ export const StudioToolbar = memo(function StudioToolbar({
   }, [renamingDeckId, renameDraft, onRenameDeck]);
 
   const isDeckMode = workspaceMode === 'deck';
+  const isPlaytestActive = isDeckMode && playtestOpen;
   const leftPanelWidth = isDeckMode ? 308 : leftPanelOpen ? 248 : 0;
   const rightPanelWidth = isDeckMode ? 356 : rightPanelOpen ? 356 : 0;
   const stageCenterOffsetPx = (leftPanelWidth - rightPanelWidth) / 2;
@@ -296,10 +327,13 @@ export const StudioToolbar = memo(function StudioToolbar({
 
       const leftEdge = leftRect.right - headerRect.left;
       const rightEdge = rightRect.left - headerRect.left;
-      const halfCenter = centerRect.width / 2;
+      const availableWidth = Math.max(120, Math.floor(rightEdge - leftEdge - 16));
+      setCenterMaxWidthPx((prev) => (prev === availableWidth ? prev : availableWidth));
+
+      const effectiveHalf = Math.min(centerRect.width, availableWidth) / 2;
       const desired = headerRect.width / 2 + stageCenterOffsetPx;
-      const minSafe = leftEdge + halfCenter + 10;
-      const maxSafe = rightEdge - halfCenter - 10;
+      const minSafe = leftEdge + effectiveHalf + 8;
+      const maxSafe = rightEdge - effectiveHalf - 8;
       const clamped =
         minSafe <= maxSafe
           ? Math.max(minSafe, Math.min(maxSafe, desired))
@@ -315,12 +349,23 @@ export const StudioToolbar = memo(function StudioToolbar({
     if (rightZoneRef.current) observer.observe(rightZoneRef.current);
     if (centerZoneRef.current) observer.observe(centerZoneRef.current);
     return () => observer.disconnect();
-  }, [stageCenterOffsetPx, isDeckMode, isDesktop, Boolean(exportingDeckZip), Boolean(renamingDeckId)]);
+  }, [
+    stageCenterOffsetPx,
+    isDeckMode,
+    isPlaytestActive,
+    isDesktop,
+    Boolean(exportingDeckZip),
+    Boolean(renamingDeckId),
+    lang,
+  ]);
 
-  const centerToolbarStyle =
-    centerLeftPx !== null
-      ? { left: `${centerLeftPx}px` }
-      : { left: `calc(50% + ${stageCenterOffsetPx}px)` };
+  const centerToolbarStyle = {
+    left:
+      centerLeftPx !== null
+        ? `${centerLeftPx}px`
+        : `calc(50% + ${stageCenterOffsetPx}px)`,
+    maxWidth: centerMaxWidthPx !== null ? `${centerMaxWidthPx}px` : undefined,
+  };
 
   return (
     <header
@@ -350,7 +395,7 @@ export const StudioToolbar = memo(function StudioToolbar({
 
         <div
           role="group"
-          aria-label="工作区模式切换"
+          aria-label={t('toolbar.modeGroup')}
           className="sp-segmented grid grid-cols-2 h-[26px] shrink-0"
         >
           <button
@@ -359,7 +404,7 @@ export const StudioToolbar = memo(function StudioToolbar({
             onClick={() => onWorkspaceModeChange('maker')}
             className="sp-segmented-item px-2.5 text-[11.5px] whitespace-nowrap"
           >
-            制卡
+            {t('toolbar.modeMaker')}
           </button>
           <button
             type="button"
@@ -367,71 +412,79 @@ export const StudioToolbar = memo(function StudioToolbar({
             onClick={() => onWorkspaceModeChange('deck')}
             className="sp-segmented-item px-2.5 text-[11.5px] whitespace-nowrap"
           >
-            卡组构筑
+            {t('toolbar.modeDeck')}
           </button>
         </div>
 
-        <span className="w-px h-4 bg-[var(--sp-border)] mx-0.5 shrink-0" aria-hidden="true" />
+        {!isPlaytestActive && (
+          <>
+            <span className="w-px h-4 bg-[var(--sp-border)] mx-0.5 shrink-0" aria-hidden="true" />
 
-        <div role="toolbar" aria-label="视图与历史控制" className="flex items-center gap-0.5">
-          {!isDeckMode && (
-            <>
+            <div role="toolbar" aria-label={t('toolbar.viewHistoryGroup')} className="flex items-center gap-0.5">
+              {!isDeckMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onToggleLeftPanel}
+                    aria-pressed={leftPanelOpen}
+                    aria-label={leftPanelOpen ? t('toolbar.collapseLeft') : t('toolbar.expandLeft')}
+                    title={t('toolbar.toggleLeftTitle', {
+                      action: leftPanelOpen ? t('toolbar.collapseWord') : t('toolbar.expandWord'),
+                    })}
+                    className="sp-icon-btn"
+                  >
+                    <PanelLeft className="w-[15px] h-[15px]" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onToggleRightPanel}
+                    aria-pressed={rightPanelOpen}
+                    aria-label={rightPanelOpen ? t('toolbar.collapseRight') : t('toolbar.expandRight')}
+                    title={t('toolbar.toggleRightTitle', {
+                      action: rightPanelOpen ? t('toolbar.collapseWord') : t('toolbar.expandWord'),
+                    })}
+                    className="sp-icon-btn"
+                  >
+                    <PanelRight className="w-[15px] h-[15px]" aria-hidden="true" />
+                  </button>
+
+                  <span className="w-px h-4 bg-[var(--sp-border)] mx-1 shrink-0" aria-hidden="true" />
+                </>
+              )}
+
               <button
                 type="button"
-                onClick={onToggleLeftPanel}
-                aria-pressed={leftPanelOpen}
-                aria-label={leftPanelOpen ? '收起左侧导航栏' : '展开左侧导航栏'}
-                title={`${leftPanelOpen ? '收起' : '展开'}左侧导航 (Ctrl+1)`}
+                onClick={onUndo}
+                disabled={!canUndo}
+                aria-label={t('toolbar.undo')}
+                title={t('toolbar.undoTitle')}
                 className="sp-icon-btn"
               >
-                <PanelLeft className="w-[15px] h-[15px]" aria-hidden="true" />
+                <Undo2 className="w-[15px] h-[15px]" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                onClick={onToggleRightPanel}
-                aria-pressed={rightPanelOpen}
-                aria-label={rightPanelOpen ? '收起右侧检查器' : '展开右侧检查器'}
-                title={`${rightPanelOpen ? '收起' : '展开'}右侧检查器 (Ctrl+2)`}
+                onClick={onRedo}
+                disabled={!canRedo}
+                aria-label={t('toolbar.redo')}
+                title={t('toolbar.redoTitle')}
                 className="sp-icon-btn"
               >
-                <PanelRight className="w-[15px] h-[15px]" aria-hidden="true" />
+                <Redo2 className="w-[15px] h-[15px]" aria-hidden="true" />
               </button>
-
-              <span className="w-px h-4 bg-[var(--sp-border)] mx-1 shrink-0" aria-hidden="true" />
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={onUndo}
-            disabled={!canUndo}
-            aria-label="撤销"
-            title="撤销 (Ctrl+Z)"
-            className="sp-icon-btn"
-          >
-            <Undo2 className="w-[15px] h-[15px]" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={onRedo}
-            disabled={!canRedo}
-            aria-label="重做"
-            title="重做 (Ctrl+Shift+Z)"
-            className="sp-icon-btn"
-          >
-            <Redo2 className="w-[15px] h-[15px]" aria-hidden="true" />
-          </button>
-        </div>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Center Zone: Maker Stage Controls OR Deck Selector & CRUD */}
-      {isDeckMode ? (
+      {/* Center Zone: Maker Stage Controls OR Deck Selector & CRUD (hidden during Playtest) */}
+      {isPlaytestActive ? null : isDeckMode ? (
         <div
           ref={centerZoneRef}
           role="toolbar"
-          aria-label="当前卡组管理"
+          aria-label={t('toolbar.deckManageGroup')}
           style={centerToolbarStyle}
-          className="sp-no-drag absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-[8px] bg-[var(--sp-seg-track)] transition-[left] duration-150"
+          className="sp-no-drag absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-[8px] bg-[var(--sp-seg-track)] transition-[left] duration-150 overflow-hidden"
         >
           {activeDeck && renamingDeckId === activeDeck.id ? (
             <div className="flex items-center gap-1">
@@ -451,15 +504,15 @@ export const StudioToolbar = memo(function StudioToolbar({
                     setRenamingDeckId(null);
                   }
                 }}
-                aria-label="卡组名称"
+                aria-label={t('toolbar.deckNameInput')}
                 className="sp-input w-[156px] h-[24px] px-2 text-[11.5px] font-medium"
               />
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={commitRenameDeck}
-                aria-label="确认重命名"
-                title="确认重命名"
+                aria-label={t('toolbar.confirmRename')}
+                title={t('toolbar.confirmRename')}
                 className="sp-icon-btn !min-w-[24px] !min-h-[24px] text-emerald-500"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -470,8 +523,8 @@ export const StudioToolbar = memo(function StudioToolbar({
               <select
                 value={activeDeck.id}
                 onChange={(e) => onSelectDeck(e.target.value)}
-                aria-label="选择当前卡组"
-                className="sp-num w-[156px] h-[24px] px-1.5 rounded-[5px] bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[11.5px] font-medium text-[var(--sp-text-primary)] cursor-pointer truncate focus:outline-none focus:border-[var(--sp-accent)]"
+                aria-label={t('toolbar.selectDeck')}
+                className="sp-num min-w-[84px] w-[156px] max-w-full flex-1 h-[24px] px-1.5 rounded-[5px] bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[11.5px] font-medium text-[var(--sp-text-primary)] cursor-pointer truncate focus:outline-none focus:border-[var(--sp-accent)]"
               >
                 {decks.map((d) => {
                   const total = d.entries.reduce((sum, item) => sum + item.count, 0);
@@ -485,8 +538,8 @@ export const StudioToolbar = memo(function StudioToolbar({
               <button
                 type="button"
                 onClick={startRenameDeck}
-                aria-label="重命名当前卡组"
-                title="重命名当前卡组"
+                aria-label={t('toolbar.renameDeck')}
+                title={t('toolbar.renameDeck')}
                 className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
               >
                 <Pencil className="w-[13px] h-[13px]" aria-hidden="true" />
@@ -494,7 +547,7 @@ export const StudioToolbar = memo(function StudioToolbar({
             </>
           ) : (
             <span className="px-2 text-[11.5px] text-[var(--sp-text-muted)] whitespace-nowrap">
-              暂无卡组
+              {t('toolbar.noDecks')}
             </span>
           )}
 
@@ -503,8 +556,8 @@ export const StudioToolbar = memo(function StudioToolbar({
           <button
             type="button"
             onClick={onCreateDeck}
-            aria-label="新建卡组"
-            title="新建卡组"
+            aria-label={t('toolbar.createDeck')}
+            title={t('toolbar.createDeck')}
             className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
           >
             <Plus className="w-[14px] h-[14px]" aria-hidden="true" />
@@ -513,8 +566,8 @@ export const StudioToolbar = memo(function StudioToolbar({
             type="button"
             disabled={!activeDeck}
             onClick={() => activeDeck && onDuplicateDeck(activeDeck.id)}
-            aria-label="复制当前卡组"
-            title="复制当前卡组"
+            aria-label={t('toolbar.duplicateDeck')}
+            title={t('toolbar.duplicateDeck')}
             className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
           >
             <Copy className="w-[13px] h-[13px]" aria-hidden="true" />
@@ -533,13 +586,13 @@ export const StudioToolbar = memo(function StudioToolbar({
             }}
             aria-label={
               activeDeck && confirmDeleteDeckId === activeDeck.id
-                ? '再次点击确认删除当前卡组'
-                : '删除当前卡组'
+                ? t('toolbar.confirmDeleteDeck')
+                : t('toolbar.deleteDeck')
             }
             title={
               activeDeck && confirmDeleteDeckId === activeDeck.id
-                ? '再次点击确认删除当前卡组'
-                : '删除当前卡组'
+                ? t('toolbar.confirmDeleteDeck')
+                : t('toolbar.deleteDeck')
             }
             className={`sp-icon-btn !min-w-[24px] !min-h-[24px] ${
               activeDeck && confirmDeleteDeckId === activeDeck.id
@@ -554,15 +607,15 @@ export const StudioToolbar = memo(function StudioToolbar({
         <div
           ref={centerZoneRef}
           role="toolbar"
-          aria-label="画布缩放与立绘工具"
+          aria-label={t('toolbar.stageToolsGroup')}
           style={centerToolbarStyle}
           className="sp-no-drag absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-[8px] bg-[var(--sp-seg-track)] transition-[left] duration-150"
         >
           <button
             type="button"
             onClick={onZoomOut}
-            aria-label="缩小画布"
-            title="缩小画布 (Ctrl+-)"
+            aria-label={t('toolbar.zoomOut')}
+            title={t('toolbar.zoomOutTitle')}
             className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
           >
             <ZoomOut className="w-[14px] h-[14px]" aria-hidden="true" />
@@ -572,18 +625,18 @@ export const StudioToolbar = memo(function StudioToolbar({
             onClick={onZoomReset}
             title={
               isFitZoom
-                ? '切换到 100% 原寸预览（Ctrl+0 自动适配）'
-                : '自动适配窗口 (Ctrl+0)'
+                ? t('toolbar.zoomResetTo100Title')
+                : t('toolbar.zoomResetToFitTitle')
             }
             className="sp-num px-1.5 h-[24px] rounded-[5px] text-[11.5px] font-medium text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] cursor-pointer min-w-[50px] text-center"
           >
-            {isFitZoom ? '适配' : `${zoomPercent}%`}
+            {isFitZoom ? t('toolbar.zoomFit') : `${zoomPercent}%`}
           </button>
           <button
             type="button"
             onClick={onZoomIn}
-            aria-label="放大画布"
-            title="放大画布 (Ctrl+=)"
+            aria-label={t('toolbar.zoomIn')}
+            title={t('toolbar.zoomInTitle')}
             className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
           >
             <ZoomIn className="w-[14px] h-[14px]" aria-hidden="true" />
@@ -595,8 +648,8 @@ export const StudioToolbar = memo(function StudioToolbar({
             type="button"
             disabled={!hasArtwork}
             onClick={onOpenCropModal}
-            aria-label="裁切立绘"
-            title="非破坏性自由裁切"
+            aria-label={t('toolbar.cropArtwork')}
+            title={t('toolbar.cropArtworkTitle')}
             className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
           >
             <Crop className="w-[14px] h-[14px]" aria-hidden="true" />
@@ -606,8 +659,8 @@ export const StudioToolbar = memo(function StudioToolbar({
             disabled={!hasArtwork}
             onClick={onFlipArtwork}
             aria-pressed={flipX}
-            aria-label="水平镜像立绘"
-            title="立绘水平镜像"
+            aria-label={t('toolbar.flipArtwork')}
+            title={t('toolbar.flipArtworkTitle')}
             className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
           >
             <FlipHorizontal2 className="w-[14px] h-[14px]" aria-hidden="true" />
@@ -616,8 +669,8 @@ export const StudioToolbar = memo(function StudioToolbar({
             type="button"
             disabled={!hasArtwork}
             onClick={onResetArtwork}
-            aria-label="重置立绘变换"
-            title="重置立绘位置与缩放"
+            aria-label={t('toolbar.resetArtwork')}
+            title={t('toolbar.resetArtworkTitle')}
             className="sp-icon-btn !min-w-[24px] !min-h-[24px]"
           >
             <RotateCcw className="w-[14px] h-[14px]" aria-hidden="true" />
@@ -625,13 +678,58 @@ export const StudioToolbar = memo(function StudioToolbar({
         </div>
       )}
 
-      {/* Right Zone: Theme, Primary Export CTA, Overflow Menu, Native Window Controls */}
+      {/* Right Zone: UI Language, Theme, Primary Export CTA, Overflow Menu, Native Window Controls */}
       <div ref={rightZoneRef} className="sp-no-drag flex items-center gap-1.5 h-full">
+        <button
+          ref={langBtnRef}
+          type="button"
+          popoverTarget="ws-toolbar-lang-menu"
+          aria-haspopup="menu"
+          aria-controls="ws-toolbar-lang-menu"
+          aria-label={t('lang.switchLabel')}
+          title={t('lang.switchLabel')}
+          className="sp-icon-btn !w-auto px-1.5 gap-1 text-[11px] font-semibold"
+        >
+          <Globe className="w-[14px] h-[14px] shrink-0" aria-hidden="true" />
+          <span>{t(`lang.short.${lang}`)}</span>
+        </button>
+
+        <div
+          id="ws-toolbar-lang-menu"
+          ref={langMenuRef}
+          popover="auto"
+          role="menu"
+          aria-label={t('lang.switchLabel')}
+          className="sp-popover-menu !min-w-[148px]"
+        >
+          {(['zh', 'ja', 'en'] as UILanguage[]).map((code) => {
+            const active = lang === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => {
+                  setLang(code);
+                  closeLangMenu();
+                }}
+                className={`w-full px-2.5 py-1.5 rounded-[6px] text-left text-[12px] flex items-center justify-between gap-2 hover:bg-[var(--sp-surface-hover)] cursor-pointer ${
+                  active ? 'text-[var(--sp-accent)] font-semibold' : 'text-[var(--sp-text-primary)]'
+                }`}
+              >
+                <span>{t(`lang.${code}`)}</span>
+                {active && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label={theme === 'light' ? '切换到深色外观' : '切换到浅色外观'}
-          title={theme === 'light' ? '切换到深色外观' : '切换到浅色外观'}
+          aria-label={theme === 'light' ? t('toolbar.switchToDark') : t('toolbar.switchToLight')}
+          title={theme === 'light' ? t('toolbar.switchToDark') : t('toolbar.switchToLight')}
           className="sp-icon-btn"
         >
           {theme === 'light' ? (
@@ -641,7 +739,7 @@ export const StudioToolbar = memo(function StudioToolbar({
           )}
         </button>
 
-        {isDeckMode ? (
+        {isPlaytestActive ? null : isDeckMode ? (
           exportingDeckZip ? (
             <div className="flex items-center gap-1">
               <span
@@ -656,7 +754,7 @@ export const StudioToolbar = memo(function StudioToolbar({
                 onClick={onCancelExportDeckZip}
                 className="sp-btn h-[28px] px-2 text-[11.5px]"
               >
-                取消
+                {t('common.cancel')}
               </button>
             </div>
           ) : (
@@ -672,15 +770,15 @@ export const StudioToolbar = memo(function StudioToolbar({
                 aria-controls="ws-deck-export-menu"
                 title={
                   !activeDeck || deckSummary.totalCount === 0
-                    ? '当前卡组为空，请先投入卡片'
+                    ? t('toolbar.exportDeckEmptyTitle')
                     : defaultExportDir
-                      ? `导出当前卡组至：${defaultExportDir}`
-                      : '导出当前卡组（总览大图 / ZIP）'
+                      ? t('toolbar.exportDeckToDirTitle', { dir: defaultExportDir })
+                      : t('toolbar.exportDeckTitle')
                 }
                 className="sp-btn-primary h-[28px] px-2.5 text-[12px] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>导出卡组</span>
+                <span>{t('toolbar.exportDeck')}</span>
                 <ChevronDown className="w-3 h-3 opacity-80" aria-hidden="true" />
               </button>
 
@@ -689,13 +787,13 @@ export const StudioToolbar = memo(function StudioToolbar({
                 ref={deckExportMenuRef}
                 popover="auto"
                 role="menu"
-                aria-label="导出当前卡组选项"
+                aria-label={t('toolbar.exportDeckMenuLabel')}
                 className="sp-popover-menu !min-w-[272px]"
               >
                 <div className="px-2.5 py-1.5 space-y-0.5">
                   <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold">
                     <span className="truncate max-w-[148px]">
-                      {activeDeck?.name || '当前卡组'}
+                      {activeDeck?.name || t('toolbar.currentDeck')}
                     </span>
                     <span className="sp-num text-[var(--sp-text-secondary)] shrink-0">
                       {deckSummary.totalCount}/50 · CX {deckSummary.climaxCount}/8
@@ -711,12 +809,12 @@ export const StudioToolbar = memo(function StudioToolbar({
                     {deckSummary.isValid ? (
                       <>
                         <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>已符合标准 50 张 + 8 高潮构筑</span>
+                        <span>{t('toolbar.deckValidHint')}</span>
                       </>
                     ) : (
                       <>
                         <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>尚未满标准构筑，仍可直接导出草稿</span>
+                        <span>{t('toolbar.deckDraftHint')}</span>
                       </>
                     )}
                   </div>
@@ -737,10 +835,10 @@ export const StudioToolbar = memo(function StudioToolbar({
                   />
                   <div className="min-w-0">
                     <div className="text-[12px] font-medium text-[var(--sp-text-primary)]">
-                      导出卡表总览大图（堆叠版）
+                      {t('toolbar.exportDeckSheet')}
                     </div>
                     <div className="text-[10.5px] text-[var(--sp-text-muted)]">
-                      单张总览 PNG，含统计信息，≤ 15MB
+                      {t('toolbar.exportDeckSheetDesc')}
                     </div>
                   </div>
                 </button>
@@ -760,10 +858,10 @@ export const StudioToolbar = memo(function StudioToolbar({
                   />
                   <div className="min-w-0">
                     <div className="text-[12px] font-medium text-[var(--sp-text-primary)]">
-                      按卡种导出 ZIP（带 _x张数）
+                      {t('toolbar.exportDeckUnique')}
                     </div>
                     <div className="text-[10.5px] text-[var(--sp-text-muted)]">
-                      每种投入卡输出 1 张图，附带清单 JSON
+                      {t('toolbar.exportDeckUniqueDesc')}
                     </div>
                   </div>
                 </button>
@@ -782,10 +880,10 @@ export const StudioToolbar = memo(function StudioToolbar({
                   />
                   <div className="min-w-0">
                     <div className="text-[12px] font-medium text-[var(--sp-text-primary)]">
-                      导出完整 {deckSummary.totalCount} 张卡图 ZIP
+                      {t('toolbar.exportDeckExpanded', { count: deckSummary.totalCount })}
                     </div>
                     <div className="text-[10.5px] text-[var(--sp-text-muted)]">
-                      按投入张数展开复制，同名卡每张独立成图
+                      {t('toolbar.exportDeckExpandedDesc')}
                     </div>
                   </div>
                 </button>
@@ -801,8 +899,8 @@ export const StudioToolbar = memo(function StudioToolbar({
             onClick={onExportPng}
             title={
               defaultExportDir
-                ? `一键导出至：${defaultExportDir} (Ctrl+E)`
-                : '导出当前卡片 (Ctrl+E)'
+                ? t('toolbar.exportPngToDirTitle', { dir: defaultExportDir })
+                : t('toolbar.exportPngTitle')
             }
             className="sp-btn-primary h-[28px] px-3 text-[12px] inline-flex items-center gap-1.5 whitespace-nowrap"
           >
@@ -811,7 +909,7 @@ export const StudioToolbar = memo(function StudioToolbar({
             ) : (
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
             )}
-            {exportingPng ? '导出中...' : '导出图片'}
+            {exportingPng ? t('toolbar.exportingPng') : t('toolbar.exportPng')}
           </button>
         )}
 
@@ -824,8 +922,8 @@ export const StudioToolbar = memo(function StudioToolbar({
               popoverTarget="ws-toolbar-more-menu"
               aria-haspopup="menu"
               aria-controls="ws-toolbar-more-menu"
-              aria-label="导出与工程文件夹设置"
-              title="导出与工程文件夹设置"
+              aria-label={t('toolbar.folderSettings')}
+              title={t('toolbar.folderSettings')}
               className="sp-icon-btn"
             >
               <MoreHorizontal className="w-[16px] h-[16px]" aria-hidden="true" />
@@ -836,16 +934,16 @@ export const StudioToolbar = memo(function StudioToolbar({
               ref={menuRef}
               popover="auto"
               role="menu"
-              aria-label="导出与工程文件夹菜单"
+              aria-label={t('toolbar.folderMenuLabel')}
               className="sp-popover-menu !min-w-[228px]"
             >
               <div
                 className="px-2.5 py-1 text-[11px] text-[var(--sp-text-muted)] truncate max-w-[230px]"
-                title={defaultExportDir || '未设置默认导出文件夹（每次保存询问位置）'}
+                title={defaultExportDir || t('toolbar.defaultExportNoneTitle')}
               >
-                默认导出：
+                {t('toolbar.defaultExportLabel')}
                 <span className="text-[var(--sp-text-secondary)] font-medium">
-                  {defaultExportDir ? getFolderLeaf(defaultExportDir) : '每次询问'}
+                  {defaultExportDir ? getFolderLeaf(defaultExportDir) : t('toolbar.askEveryTime')}
                 </span>
               </div>
               <button
@@ -858,7 +956,11 @@ export const StudioToolbar = memo(function StudioToolbar({
                 className="w-full px-2.5 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2 hover:bg-[var(--sp-surface-hover)] cursor-pointer"
               >
                 <FolderCog className="w-3.5 h-3.5 text-[var(--sp-accent)] shrink-0" aria-hidden="true" />
-                <span>{defaultExportDir ? '更改默认导出文件夹...' : '设置默认导出文件夹...'}</span>
+                <span>
+                  {defaultExportDir
+                    ? t('toolbar.changeDefaultExportDir')
+                    : t('toolbar.setDefaultExportDir')}
+                </span>
               </button>
               {defaultExportDir && (
                 <>
@@ -872,7 +974,7 @@ export const StudioToolbar = memo(function StudioToolbar({
                     className="w-full px-2.5 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2 hover:bg-[var(--sp-surface-hover)] cursor-pointer"
                   >
                     <FolderOpen className="w-3.5 h-3.5 text-[var(--sp-text-secondary)] shrink-0" aria-hidden="true" />
-                    <span>打开默认导出文件夹</span>
+                    <span>{t('toolbar.openDefaultExportDir')}</span>
                   </button>
                   <button
                     type="button"
@@ -884,7 +986,7 @@ export const StudioToolbar = memo(function StudioToolbar({
                     className="w-full px-2.5 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2 hover:bg-[var(--sp-surface-hover)] text-[var(--sp-text-secondary)] cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>恢复每次导出询问</span>
+                    <span>{t('toolbar.resetDefaultExportDir')}</span>
                   </button>
                 </>
               )}
@@ -899,7 +1001,7 @@ export const StudioToolbar = memo(function StudioToolbar({
                 className="w-full px-2.5 py-1.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2 hover:bg-[var(--sp-surface-hover)] cursor-pointer"
               >
                 <FolderOpen className="w-3.5 h-3.5 text-[var(--sp-text-secondary)] shrink-0" aria-hidden="true" />
-                <span>打开本地工程文件夹</span>
+                <span>{t('toolbar.openProjectsFolder')}</span>
               </button>
             </div>
           </>
@@ -910,8 +1012,8 @@ export const StudioToolbar = memo(function StudioToolbar({
           <div className="flex items-stretch h-full ml-1 border-l border-[var(--sp-border)]">
             <button
               type="button"
-              aria-label="最小化"
-              title="最小化"
+              aria-label={t('toolbar.winMinimize')}
+              title={t('toolbar.winMinimize')}
               onClick={() => void window.wsDesktop?.windowControl('minimize')}
               className="sp-win-btn"
             >
@@ -919,8 +1021,8 @@ export const StudioToolbar = memo(function StudioToolbar({
             </button>
             <button
               type="button"
-              aria-label={isMaximized ? '还原窗口' : '最大化'}
-              title={isMaximized ? '还原窗口' : '最大化'}
+              aria-label={isMaximized ? t('toolbar.winRestore') : t('toolbar.winMaximize')}
+              title={isMaximized ? t('toolbar.winRestore') : t('toolbar.winMaximize')}
               onClick={() => void window.wsDesktop?.windowControl('toggleMaximize')}
               className="sp-win-btn"
             >
@@ -932,8 +1034,8 @@ export const StudioToolbar = memo(function StudioToolbar({
             </button>
             <button
               type="button"
-              aria-label="关闭窗口"
-              title="关闭"
+              aria-label={t('toolbar.winCloseLabel')}
+              title={t('toolbar.winClose')}
               onClick={() => void window.wsDesktop?.windowControl('close')}
               className="sp-win-btn sp-win-btn-close"
             >

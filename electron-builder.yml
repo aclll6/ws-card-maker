@@ -19,11 +19,20 @@ files:
   - dist/assets/fonts/TensenMORoundedSCGb6-M.otf
   - dist/assets/fonts/NotoSerifCJKsc-Bold.otf
   - dist/assets/fonts/NotoSansSC-Circled.ttf
+  - dist/assets/fonts/AP-OTF-FolkProN-Medium.otf
+  - dist/assets/fonts/A-OTF-ShinMGoPr6N-Light.otf
+  - dist/assets/fonts/A-OTF-ShinMGoPr6N-Regular.otf
+  - dist/assets/fonts/A-OTF-ShinMGoPr6N-Medium.otf
   - dist/assets/official-icons/**/*
   - dist/assets/mse/fonts/warnockpro-semibold.otf
   - dist/assets/mse/fonts/opensans-semibold.ttf
   - dist/assets/mse/fonts/opensans-bold.ttf
   - dist/assets/mse/fonts/opensans-extrabold.ttf
+  - dist/assets/mse/fonts/agfa rotis semi serif.ttf
+  - dist/assets/mse/fonts/vagabond-regular.ttf
+  - dist/assets/mse/fonts/vagabond-bold.ttf
+  - dist/assets/mse/fonts/vagabondcondenseditalic.ttf
+  - dist/assets/mse/fonts/souvenir lt.ttf
   - dist/assets/mse/style/bars/yellowbar.png
   - dist/assets/mse/style/bars/greenbar.png
   - dist/assets/mse/style/bars/redbar.png

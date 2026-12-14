@@ -2,6 +2,7 @@ export interface SaveBinaryFileOptions {
   defaultName: string;
   defaultDir?: string;
   directSave?: boolean;
+  title?: string;
   filters?: Array<{ name: string; extensions: string[] }>;
   dataBase64: string;
 }
@@ -24,7 +25,7 @@ export interface WSDesktopBridge {
   onMaximizedChange: (callback: (maximized: boolean) => void) => () => void;
   setWindowTheme: (theme: 'light' | 'dark') => Promise<void>;
   saveBinaryFile: (options: SaveBinaryFileOptions) => Promise<SaveBinaryFileResult>;
-  selectDirectory: (currentDir?: string) => Promise<SelectDirectoryResult>;
+  selectDirectory: (currentDir?: string, title?: string) => Promise<SelectDirectoryResult>;
   openDirectory: (dirPath: string) => Promise<void>;
   showItemInFolder: (filePath: string) => Promise<void>;
   openProjectsFolder: () => Promise<void>;

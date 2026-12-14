@@ -4,6 +4,7 @@ export interface SaveBinaryFileOptions {
   defaultName: string;
   defaultDir?: string;
   directSave?: boolean;
+  title?: string;
   filters?: Array<{ name: string; extensions: string[] }>;
   dataBase64: string;
 }
@@ -42,8 +43,8 @@ const desktopApi = {
   saveBinaryFile(options: SaveBinaryFileOptions): Promise<SaveBinaryFileResult> {
     return ipcRenderer.invoke('ws:save-binary-file', options);
   },
-  selectDirectory(currentDir?: string): Promise<SelectDirectoryResult> {
-    return ipcRenderer.invoke('ws:select-directory', currentDir);
+  selectDirectory(currentDir?: string, title?: string): Promise<SelectDirectoryResult> {
+    return ipcRenderer.invoke('ws:select-directory', currentDir, title);
   },
   openDirectory(dirPath: string): Promise<void> {
     return ipcRenderer.invoke('ws:open-directory', dirPath);

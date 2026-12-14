@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type DragEvent, type MouseEvent } from 'react';
+import { useI18n } from '../../i18n';
 import type { CardColor, WSCardData } from '../../types/card';
 import { useCardThumbnail } from '../../utils/cardThumbnailCache';
 
@@ -35,6 +36,7 @@ export const DeckCardTile = memo(function DeckCardTile({
   onQuickAdd,
   onQuickRemove,
 }: DeckCardTileProps) {
+  const { t } = useI18n();
   const tileRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -175,7 +177,7 @@ export const DeckCardTile = memo(function DeckCardTile({
             }}
           >
             <div className="text-[9.5px] font-semibold text-white truncate leading-tight">
-              {card.name || '未命名'}
+              {card.name || t('common.unnamed')}
             </div>
           </div>
         </div>
@@ -200,7 +202,7 @@ export const DeckCardTile = memo(function DeckCardTile({
           {onQuickRemove && (
             <button
               type="button"
-              aria-label={`减少 ${card.name || '卡片'}`}
+              aria-label={t('deck.tileRemoveCard', { name: card.name || t('common.card') })}
               onClick={() => onQuickRemove(card)}
               className="w-5 h-5 rounded-[4px] bg-black/75 hover:bg-[#dc2626] text-white flex items-center justify-center cursor-pointer shadow"
             >
@@ -210,7 +212,7 @@ export const DeckCardTile = memo(function DeckCardTile({
           {onQuickAdd && (
             <button
               type="button"
-              aria-label={`加入 ${card.name || '卡片'}`}
+              aria-label={t('deck.tileAddCard', { name: card.name || t('common.card') })}
               onClick={() => onQuickAdd(card)}
               className="w-5 h-5 rounded-[4px] bg-black/75 hover:bg-[var(--sp-accent)] text-white flex items-center justify-center cursor-pointer shadow"
             >

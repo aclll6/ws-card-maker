@@ -7,6 +7,7 @@ import type {
   LimitBadgeSymbol,
   TriggerSymbol,
 } from '../../parser/effectParser';
+import type { CardLanguage } from '../../types/card';
 
 export type CnSymbolToken = EffectSymbol | '高潮联动';
 
@@ -14,7 +15,16 @@ export interface CnSymbolIconProps {
   token: CnSymbolToken | string;
   /** Base height in px (widths scale proportionally for wide badges) */
   size?: number;
+  /** Card face language ('zh' | 'ja' | 'en') for localized text badges */
+  language?: CardLanguage;
   className?: string;
+}
+
+function getLangIconPath(filename: string, language: CardLanguage = 'zh'): string {
+  if (language === 'ja' || language === 'en') {
+    return `/assets/official-icons/${language}/${filename}`;
+  }
+  return `/assets/official-icons/${filename}`;
 }
 
 const CIRCLED_DIGIT_MAP: Record<string, CostDigitSymbol> = {
@@ -67,6 +77,31 @@ const BOLD_TEXT_KEYWORDS = new Set<string>([
   '连携',
   '移换',
   '援护',
+  '経験',
+  '記憶',
+  '継承',
+  '応援',
+  'アンコール',
+  '絆',
+  '大活躍',
+  'シフト',
+  'チェンジ',
+  '共鳴',
+  '援護',
+  'レゾナンス',
+  'Experience',
+  'Brainstorm',
+  'Resonance',
+  'Memory',
+  'Assist',
+  'Encore',
+  'Bond',
+  'Great Performance',
+  'Accelerate',
+  'Change',
+  'Shift',
+  'Backup',
+  'Inheritance',
 ]);
 const STATE_FILE_MAP: Record<string, string> = {
   竖置: 'state_stand.png',
@@ -145,26 +180,40 @@ function OfficialTriggerStyleImg({
 function TimingBadge({
   symbol,
   size,
+  language = 'zh',
   className,
 }: {
   symbol: AbilityTimingSymbol;
   size: number;
+  language?: CardLanguage;
   className?: string;
 }) {
-  const boxSize = Math.round(size * 1.14);
+  const boxH = Math.round(size * 1.14);
+  const boxW =
+    language === 'en'
+      ? Math.round((boxH * (symbol === '自' ? 50 : 49)) / 28)
+      : boxH;
   const filename = TIMING_FILE_MAP[symbol];
+  const altLabel =
+    language === 'en'
+      ? symbol === '永'
+        ? '[CONT]'
+        : symbol === '自'
+          ? '[AUTO]'
+          : '[ACT]'
+      : `【${symbol}】`;
 
   return (
     <span
       className={className}
-      aria-label={`【${symbol}】`}
+      aria-label={altLabel}
       role="img"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: `${boxSize}px`,
-        height: `${boxSize}px`,
+        width: `${boxW}px`,
+        height: `${boxH}px`,
         verticalAlign: '-0.22em',
         WebkitTextStroke: '0',
         textShadow: 'none',
@@ -172,8 +221,8 @@ function TimingBadge({
       }}
     >
       <img
-        src={`/assets/official-icons/${filename}`}
-        alt={`【${symbol}】`}
+        src={getLangIconPath(filename, language)}
+        alt={altLabel}
         draggable={false}
         style={{
           width: '100%',
@@ -186,16 +235,20 @@ function TimingBadge({
 }
 
 /**
- * Official Simplified Chinese WS 【闹铃】 keyword with B&W diamond clock icon.
+ * Official WS Alarm keyword with B&W diamond clock icon (闹铃 / アラーム / Alarm).
  */
 function AlarmKeywordBadge({
   size,
+  language = 'zh',
   className,
 }: {
   size: number;
+  language?: CardLanguage;
   className?: string;
 }) {
   const iconSize = Math.round(size * 1.14);
+  const label =
+    language === 'ja' ? 'アラーム' : language === 'en' ? 'Alarm' : '闹铃';
   return (
     <span
       className={className}
@@ -210,7 +263,7 @@ function AlarmKeywordBadge({
       }}
     >
       <span
-        aria-label="闹铃"
+        aria-label={label}
         role="img"
         style={{
           display: 'inline-block',
@@ -225,7 +278,7 @@ function AlarmKeywordBadge({
       >
         <img
           src="/assets/official-icons/alarm_clock.png"
-          alt="闹铃"
+          alt={label}
           draggable={false}
           style={{
             display: 'block',
@@ -235,28 +288,37 @@ function AlarmKeywordBadge({
           }}
         />
       </span>
-      <span>闹铃</span>
+      <span>{label}</span>
     </span>
   );
 }
 
 /**
- * Official Simplified Chinese WS 【高潮联动】 badge unpacked from WSO (100x28 ratio).
+ * Official WS CX Combo badge unpacked from WSO (zh: 高潮联动 / ja: CXコンボ / en: CX COMBO).
  */
 function OfficialCxComboBadge({
   size,
+  language = 'zh',
   className,
 }: {
   size: number;
+  language?: CardLanguage;
   className?: string;
 }) {
   const h = Math.round(size * 1.12);
-  const width = Math.round((h * 100) / 28);
+  const ratioW = language === 'ja' ? 99 : language === 'en' ? 101 : 100;
+  const width = Math.round((h * ratioW) / 28);
+  const alt =
+    language === 'ja'
+      ? '【CXコンボ】'
+      : language === 'en'
+        ? '[CXCOMBO]'
+        : '【高潮联动】';
 
   return (
     <span
       className={className}
-      aria-label="【高潮联动】"
+      aria-label={alt}
       role="img"
       style={{
         display: 'inline-flex',
@@ -271,8 +333,8 @@ function OfficialCxComboBadge({
       }}
     >
       <img
-        src="/assets/official-icons/cx_combo.png"
-        alt="【高潮联动】"
+        src={getLangIconPath('cx_combo.png', language)}
+        alt={alt}
         draggable={false}
         style={{
           width: '100%',
@@ -285,24 +347,38 @@ function OfficialCxComboBadge({
 }
 
 /**
- * Official Simplified Chinese WS counter clause:
- * [Official Fist PNG] + bold "助太刀{power} 等级{level}"
+ * Official WS counter clause:
+ * [Official Fist PNG] + bold localized counter clause ("助太刀X 等级Y" / "助太刀X レベルY" / "Backup X, Level Y")
  */
 export function CounterClauseBadge({
   power = '',
   level = '',
   size = 18,
   showLevel = true,
+  language = 'zh',
   className,
 }: {
   power?: string;
   level?: string;
   size?: number;
   showLevel?: boolean;
+  language?: CardLanguage;
   className?: string;
 }) {
   const iconSize = Math.round(size * 1.14);
-  const labelText = showLevel ? `助太刀${power} 等级${level}` : '助太刀';
+  const labelText =
+    language === 'en'
+      ? showLevel
+        ? `Backup${power ? ` ${power}` : ''}, Level${level ? ` ${level}` : ''}`
+        : 'Backup'
+      : language === 'ja'
+        ? showLevel
+          ? `助太刀${power} レベル${level}`
+          : '助太刀'
+        : showLevel
+          ? `助太刀${power} 等级${level}`
+          : '助太刀';
+  const backupAlt = language === 'en' ? 'Backup' : '助太刀';
   return (
     <span
       className={className}
@@ -316,7 +392,7 @@ export function CounterClauseBadge({
       }}
     >
       <span
-        aria-label="助太刀"
+        aria-label={backupAlt}
         role="img"
         style={{
           display: 'inline-block',
@@ -331,7 +407,7 @@ export function CounterClauseBadge({
       >
         <img
           src="/assets/official-icons/counter_fist.png"
-          alt="助太刀"
+          alt={backupAlt}
           draggable={false}
           style={{
             display: 'block',
@@ -347,19 +423,22 @@ export function CounterClauseBadge({
 }
 
 /**
- * Official Simplified Chinese WS link clause:
+ * Official WS link clause:
  * [Official Chain PNG] + bold custom link name (e.g. "[链]武装")
  */
 export function LinkClauseBadge({
   label = '',
   size = 18,
+  language = 'zh',
   className,
 }: {
   label?: string;
   size?: number;
+  language?: CardLanguage;
   className?: string;
 }) {
   const iconSize = Math.round(size * 1.08);
+  const linkAlt = language === 'en' ? 'Link' : language === 'ja' ? 'リンク' : '链接';
   return (
     <span
       className={className}
@@ -373,7 +452,7 @@ export function LinkClauseBadge({
       }}
     >
       <span
-        aria-label="链接"
+        aria-label={linkAlt}
         role="img"
         style={{
           display: 'inline-block',
@@ -388,7 +467,7 @@ export function LinkClauseBadge({
       >
         <img
           src="/assets/official-icons/link_chain.png"
-          alt="链接"
+          alt={linkAlt}
           draggable={false}
           style={{
             display: 'block',
@@ -404,22 +483,31 @@ export function LinkClauseBadge({
 }
 
 /**
- * Official Simplified Chinese WS 【回放】 badge unpacked from WSO (66x26 ratio).
+ * Official WS Replay badge unpacked from WSO (zh: 66x26 / ja: 101x26 / en: 99x26).
  */
 function OfficialReplayBadge({
   size,
+  language = 'zh',
   className,
 }: {
   size: number;
+  language?: CardLanguage;
   className?: string;
 }) {
   const h = Math.round(size * 1.12);
-  const width = Math.round((h * 66) / 26);
+  const ratioW = language === 'ja' ? 101 : language === 'en' ? 99 : 66;
+  const width = Math.round((h * ratioW) / 26);
+  const alt =
+    language === 'ja'
+      ? '【リプレイ】'
+      : language === 'en'
+        ? '[REPLAY]'
+        : '【回放】';
 
   return (
     <span
       className={className}
-      aria-label="【回放】"
+      aria-label={alt}
       role="img"
       style={{
         display: 'inline-flex',
@@ -434,8 +522,8 @@ function OfficialReplayBadge({
       }}
     >
       <img
-        src="/assets/official-icons/replay.png"
-        alt="【回放】"
+        src={getLangIconPath('replay.png', language)}
+        alt={alt}
         draggable={false}
         style={{
           width: '100%',
@@ -448,25 +536,30 @@ function OfficialReplayBadge({
 }
 
 /**
- * Official Simplified Chinese WS 【游戏1】 (HD-restored black hexagon + yellow digit)
- * and 【回合1】~【回合3】 (official WSO royal-blue slanted parallelogram assets).
+ * Official WS limit badges:
+ * - Game limit (游戏1 / ゲーム1 / 1/GAME)
+ * - Turn limits (回合1~3 / ターン1~3 / 1/TURN~3/TURN)
  */
 function LimitRibbonBadge({
   symbol,
   size,
+  language = 'zh',
   className,
 }: {
   symbol: LimitBadgeSymbol;
   size: number;
+  language?: CardLanguage;
   className?: string;
 }) {
   if (symbol === '游戏1') {
     const h = Math.round(size * 1.14);
     const width = Math.round((h * 75) / 22);
+    const alt =
+      language === 'ja' ? '【ゲーム1】' : language === 'en' ? '[1/GAME]' : '【游戏1】';
     return (
       <span
         className={className}
-        aria-label="【游戏1】"
+        aria-label={alt}
         role="img"
         style={{
           display: 'inline-flex',
@@ -481,8 +574,8 @@ function LimitRibbonBadge({
         }}
       >
         <img
-          src="/assets/official-icons/game1.png"
-          alt="【游戏1】"
+          src={getLangIconPath('game1.png', language)}
+          alt={alt}
           draggable={false}
           style={{
             width: '100%',
@@ -496,11 +589,18 @@ function LimitRibbonBadge({
 
   const digit = symbol.slice(2);
   const h = Math.round(size * 1.12);
-  const width = Math.round((h * 88) / 28);
+  const ratioW = language === 'ja' ? 87 : 88;
+  const width = Math.round((h * ratioW) / 28);
+  const alt =
+    language === 'ja'
+      ? `【ターン${digit}】`
+      : language === 'en'
+        ? `[${digit}/TURN]`
+        : `【${symbol}】`;
   return (
     <span
       className={className}
-      aria-label={`【${symbol}】`}
+      aria-label={alt}
       role="img"
       style={{
         display: 'inline-flex',
@@ -515,8 +615,8 @@ function LimitRibbonBadge({
       }}
     >
       <img
-        src={`/assets/official-icons/turn${digit}.png`}
-        alt={`【${symbol}】`}
+        src={getLangIconPath(`turn${digit}.png`, language)}
+        alt={alt}
         draggable={false}
         style={{
           width: '100%',
@@ -587,6 +687,7 @@ function StateOrientationIcon({
 export function CnSymbolIcon({
   token,
   size = 18,
+  language = 'zh',
   className,
 }: CnSymbolIconProps) {
   const normalizedDigit = CIRCLED_DIGIT_MAP[token] ?? token;
@@ -596,21 +697,40 @@ export function CnSymbolIcon({
       <TimingBadge
         symbol={token as AbilityTimingSymbol}
         size={size}
+        language={language}
         className={className}
       />
     );
   }
 
   if (token === '联动' || token === '高潮联动') {
-    return <OfficialCxComboBadge size={size} className={className} />;
+    return (
+      <OfficialCxComboBadge
+        size={size}
+        language={language}
+        className={className}
+      />
+    );
   }
 
   if (token === '回放') {
-    return <OfficialReplayBadge size={size} className={className} />;
+    return (
+      <OfficialReplayBadge
+        size={size}
+        language={language}
+        className={className}
+      />
+    );
   }
 
   if (token === '闹铃' || token === '警铃') {
-    return <AlarmKeywordBadge size={size} className={className} />;
+    return (
+      <AlarmKeywordBadge
+        size={size}
+        language={language}
+        className={className}
+      />
+    );
   }
 
   if (token === '助太刀图标') {
@@ -618,17 +738,22 @@ export function CnSymbolIcon({
       <CounterClauseBadge
         size={size}
         showLevel={false}
+        language={language}
         className={className}
       />
     );
   }
 
   if (token === '链接图标') {
-    return <LinkClauseBadge label="链接" size={size} className={className} />;
+    const linkLabel =
+      language === 'ja' ? 'リンク' : language === 'en' ? 'Link' : '链接';
+    return (
+      <LinkClauseBadge label={linkLabel} size={size} language={language} className={className} />
+    );
   }
 
   if (token === '链接') {
-    return <LinkClauseBadge label="" size={size} className={className} />;
+    return <LinkClauseBadge label="" size={size} language={language} className={className} />;
   }
 
   if (LIMIT_SET.has(token)) {
@@ -636,6 +761,7 @@ export function CnSymbolIcon({
       <LimitRibbonBadge
         symbol={token as LimitBadgeSymbol}
         size={size}
+        language={language}
         className={className}
       />
     );
