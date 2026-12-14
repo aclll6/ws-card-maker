@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rcedit } from 'rcedit';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -18,15 +19,14 @@ const env = {
 };
 
 function run(cmd, args) {
-  const useShell = isWin && /\.(cmd|bat)$/i.test(cmd);
-  const finalArgs = useShell
-    ? args.map((a) => (/\s/.test(a) ? `"${a}"` : a))
-    : args;
+  const isWinBatch = isWin && /\.(cmd|bat)$/i.test(cmd);
+  const spawnCmd = isWinBatch ? process.env.ComSpec || 'cmd.exe' : cmd;
+  const spawnArgs = isWinBatch ? ['/d', '/s', '/c', cmd, ...args] : args;
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, finalArgs, {
+    const child = spawn(spawnCmd, spawnArgs, {
       cwd: rootDir,
       stdio: 'inherit',
-      shell: useShell,
+      shell: false,
       env,
     });
     child.on('exit', (code) => {
@@ -142,13 +142,6 @@ await run(npmCmd, ['run', 'desktop:build']);
 const unpackedDir = path.join(rootDir, 'release', 'win-unpacked');
 const appDir = path.join(unpackedDir, 'resources', 'app');
 const projectsDir = path.join(unpackedDir, 'projects');
-const rceditBin = path.join(
-  rootDir,
-  'node_modules',
-  'electron-winstaller',
-  'vendor',
-  'rcedit.exe',
-);
 const targetExe = path.join(unpackedDir, 'WS Card Maker.exe');
 const iconIco = path.join(rootDir, 'build', 'icon.ico');
 
@@ -221,12 +214,6 @@ if (syncOnly && fs.existsSync(appDir)) {
   }
 
   if (isWin && fs.existsSync(targetExe) && fs.existsSync(iconIco)) {
-    if (fs.existsSync(rceditBin)) {
-      await run(rceditBin, [targetExe, '--set-icon', iconIco]);
-    } else {
-      console.warn(
-        `[pack-electron] Warning: ${rceditBin} not found; ${targetExe} kept default Electron executable icon.`,
-      );
-    }
+    await rcedit(targetExe, { icon: iconIco });
   }
 }

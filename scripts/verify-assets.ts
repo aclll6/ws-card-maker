@@ -104,9 +104,9 @@ for (const cardType of CARD_TYPES) {
               assertAssetExists(resolved.soulOverlayUrl, `${ctx}:soul`);
               assertAssetExists(resolved.counterUrl, `${ctx}:counter`);
               assertAssetExists(resolved.alarmUrl, `${ctx}:alarm`);
-              resolved.backupSlots.forEach((p, idx) =>
-                assertAssetExists(p, `${ctx}:backupSlot${idx}`),
-              );
+              resolved.backupSlots.forEach((p, idx) => {
+                assertAssetExists(p, `${ctx}:backupSlot${idx}`);
+              });
               assertAssetExists(resolved.colorBarUrl, `${ctx}:colorBar`);
               assertAssetExists(resolved.copyrightBarUrl, `${ctx}:copyrightBar`);
 
@@ -219,11 +219,11 @@ for (const mseFontFile of [
   'opensans-semibold.ttf',
   'opensans-bold.ttf',
   'opensans-extrabold.ttf',
-  'agfa rotis semi serif.ttf',
+  'agfa-rotis-semi-serif.ttf',
   'vagabond-regular.ttf',
   'vagabond-bold.ttf',
   'vagabondcondenseditalic.ttf',
-  'souvenir lt.ttf',
+  'souvenir-lt.ttf',
 ]) {
   assertPublicAssetExists(`/assets/mse/fonts/${mseFontFile}`, `mseFont:${mseFontFile}`);
 }

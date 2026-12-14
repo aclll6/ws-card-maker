@@ -142,7 +142,9 @@ export const PlaytestZoneModal = memo(function PlaytestZoneModal({
 
   const rawIndexById = useMemo(() => {
     const map = new Map<string, number>();
-    rawIds.forEach((id, i) => map.set(id, i));
+    rawIds.forEach((id, i) => {
+      map.set(id, i);
+    });
     return map;
   }, [rawIds]);
 

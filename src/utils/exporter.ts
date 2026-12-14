@@ -139,7 +139,7 @@ const CARD_FONT_SPECS: Record<string, FontSpec> = {
   agfaRotisEn: {
     key: 'agfaRotisEn',
     family: 'WS-AgfaRotis',
-    url: '/assets/mse/fonts/agfa%20rotis%20semi%20serif.ttf',
+    url: '/assets/mse/fonts/agfa-rotis-semi-serif.ttf',
     format: 'truetype',
     weight: '400 900',
     subsettable: false,
@@ -172,7 +172,7 @@ const CARD_FONT_SPECS: Record<string, FontSpec> = {
   souvenirEn: {
     key: 'souvenirEn',
     family: 'WS-SouvenirEN',
-    url: '/assets/mse/fonts/souvenir%20lt.ttf',
+    url: '/assets/mse/fonts/souvenir-lt.ttf',
     format: 'truetype',
     weight: '100 900',
     subsettable: false,

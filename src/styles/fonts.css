@@ -107,7 +107,7 @@
 /* 官方英版卡名：Agfa Rotis Semi Serif */
 @font-face {
   font-family: 'WS-AgfaRotis';
-  src: url('/assets/mse/fonts/agfa%20rotis%20semi%20serif.ttf') format('truetype');
+  src: url('/assets/mse/fonts/agfa-rotis-semi-serif.ttf') format('truetype');
   font-weight: 400 900;
   font-style: normal;
   font-display: swap;
@@ -143,7 +143,7 @@
 /* 官方英版风味文本：Souvenir LT */
 @font-face {
   font-family: 'WS-SouvenirEN';
-  src: url('/assets/mse/fonts/souvenir%20lt.ttf') format('truetype');
+  src: url('/assets/mse/fonts/souvenir-lt.ttf') format('truetype');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
